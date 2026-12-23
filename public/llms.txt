@@ -1,0 +1,46 @@
+# WorkflowCostCalc
+
+> Independent SaaS workflow automation TCO workbench comparing Zapier, Make, n8n Cloud, n8n Self-Hosted VPS, Activepieces, Pabbly Connect, Pipedream, and Workato using verified Dec 2026 pricing tiers.
+
+## Interactive Workbench
+- [Automation Cost Workbench](https://workflowcostcalc.com/): Full-viewport breakeven SVG chart modeling monthly runs (500–250,000), steps per run (2–25), polling intervals (Webhook / 15m / 5m / 1m), heavy payloads, and Docker VPS self-hosting.
+- [10k Runs Preset](https://workflowcostcalc.com/?runs=10000&steps=5): Pre-configured RevOps benchmark.
+- [50k Runs + VPS Preset](https://workflowcostcalc.com/?runs=50000&steps=8&vps=1): High-volume self-hosted breakeven view.
+
+## Head-to-Head Platform Comparisons (12 Pages)
+- [All Comparisons](https://workflowcostcalc.com/compare/)
+- [Zapier vs Make](https://workflowcostcalc.com/compare/zapier-vs-make/)
+- [Zapier vs n8n](https://workflowcostcalc.com/compare/zapier-vs-n8n/)
+- [Make vs n8n Cloud](https://workflowcostcalc.com/compare/make-vs-n8n-cloud/)
+- [n8n Cloud vs Self-Hosted](https://workflowcostcalc.com/compare/n8n-cloud-vs-self-hosted/)
+- [Zapier vs Pabbly Connect](https://workflowcostcalc.com/compare/zapier-vs-pabbly-connect/)
+- [Make vs Activepieces](https://workflowcostcalc.com/compare/make-vs-activepieces/)
+- [Zapier vs Pipedream](https://workflowcostcalc.com/compare/zapier-vs-pipedream/)
+- [Make vs Pabbly Connect](https://workflowcostcalc.com/compare/make-vs-pabbly-connect/)
+- [n8n vs Activepieces](https://workflowcostcalc.com/compare/n8n-vs-activepieces/)
+- [n8n vs Pipedream](https://workflowcostcalc.com/compare/n8n-vs-pipedream/)
+- [Zapier vs Workato](https://workflowcostcalc.com/compare/zapier-vs-workato/)
+- [Make vs Workato](https://workflowcostcalc.com/compare/make-vs-workato/)
+
+## Task-Volume & Architecture Benchmarks (10 Pages)
+- [All Volume Scenarios](https://workflowcostcalc.com/volumes/)
+- [10,000 Tasks Per Month](https://workflowcostcalc.com/volumes/10000-tasks-per-month/)
+- [50,000 Tasks Per Month](https://workflowcostcalc.com/volumes/50000-tasks-per-month/)
+- [100,000 Tasks Per Month](https://workflowcostcalc.com/volumes/100000-tasks-per-month/)
+- [250,000 Tasks Per Month](https://workflowcostcalc.com/volumes/250000-tasks-per-month/)
+- [1-Minute Polling Hidden Cost](https://workflowcostcalc.com/volumes/1-minute-polling-hidden-cost/)
+- [E-Commerce Order Sync 25k Runs](https://workflowcostcalc.com/volumes/ecommerce-order-sync-25k-runs/)
+- [AI Agent Webhook Pipeline](https://workflowcostcalc.com/volumes/ai-agent-webhook-pipeline/)
+- [Multi-Step CRM Enrichment](https://workflowcostcalc.com/volumes/multi-step-crm-enrichment/)
+- [Agency Client Automation (50 Workflows)](https://workflowcostcalc.com/volumes/agency-client-automation-50-workflows/)
+- [Seed-Stage Startup 2k Runs](https://workflowcostcalc.com/volumes/startup-seed-stage-2k-runs/)
+
+## Editorial Governance & Read-Only MCP
+- [Methodology & Official Sources](https://workflowcostcalc.com/about/)
+- [Engineering Specs](https://workflowcostcalc.com/specs/)
+- [AI Catalog (ARD 1.0)](https://workflowcostcalc.com/.well-known/ai-catalog.json)
+- [MCP Server Card](https://workflowcostcalc.com/mcp/server-card)
+- [Read-Only MCP Endpoint](https://workflowcostcalc.com/mcp): Exposes `calculate_workflow_cost` and `compare_automation_platforms` (JSON-RPC 2.0)
+
+## Contact
+- Email: help@workflowcostcalc.com

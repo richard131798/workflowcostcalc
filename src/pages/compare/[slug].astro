@@ -1,0 +1,307 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { COMPARISON_PAGES, type ComparisonPageDef } from '../../data/pages';
+import {
+  PLATFORM_MAP,
+  PRICING_VERIFIED_STAMP,
+  calculatePlatformCost,
+  formatUsd,
+} from '../../data/platforms';
+
+export function getStaticPaths() {
+  return COMPARISON_PAGES.map((page) => ({
+    params: { slug: page.slug },
+    props: { page },
+  }));
+}
+
+interface Props {
+  page: ComparisonPageDef;
+}
+
+const { page } = Astro.props;
+const pA = PLATFORM_MAP[page.platformA];
+const pB = PLATFORM_MAP[page.platformB];
+const winner = PLATFORM_MAP[page.winnerId];
+
+const checkpoints = [2500, 10000, 25000, 50000, 100000].map((runs) => {
+  const inp = { ...page.benchmarkInput, monthlyRuns: runs };
+  const costA = calculatePlatformCost(pA, inp);
+  const costB = calculatePlatformCost(pB, inp);
+  const annualGap = Math.abs(costA.annualUsd - costB.annualUsd);
+  const cheaper = costA.monthlyUsd <= costB.monthlyUsd ? pA.shortName : pB.shortName;
+  return { runs, costA, costB, annualGap, cheaper };
+});
+
+const benchA = calculatePlatformCost(pA, page.benchmarkInput);
+const benchB = calculatePlatformCost(pB, page.benchmarkInput);
+const benchWinner = page.winnerId === pA.id ? benchA : benchB;
+const benchSavingsYr = Math.abs(benchA.annualUsd - benchB.annualUsd);
+
+const ctaSlug = winner.affiliateSlug || (pB.affiliateSlug || 'make');
+const ctaLabel = winner.ctaTemplate.replace('{savings}', formatUsd(benchSavingsYr));
+
+const workbenchHref = `/?runs=${page.benchmarkInput.monthlyRuns}&steps=${page.benchmarkInput.stepsPerRun}&poll=${page.benchmarkInput.polling}&wf=${page.benchmarkInput.activeWorkflows}&vps=${page.benchmarkInput.canSelfHost ? 1 : 0}`;
+
+const relatedComparisons = COMPARISON_PAGES.filter((c) => c.slug !== page.slug).slice(0, 4);
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Workbench', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Compare', item: `${SITE.url}/compare/` },
+    { '@type': 'ListItem', position: 3, name: `${pA.shortName} vs ${pB.shortName}`, item: `${SITE.url}/compare/${page.slug}/` },
+  ],
+};
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: page.h1,
+  description: page.description,
+  url: `${SITE.url}/compare/${page.slug}/`,
+  dateModified: '2026-12-23',
+  author: { '@type': 'Organization', name: SITE.name },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: page.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  jsonLd={[breadcrumbLd, articleLd, faqLd]}
+>
+  <article class="pb-20 md:pb-12">
+    <!-- Top Header + Answer-First Verdict Box -->
+    <section class="border-b py-10" style="background:var(--surface);border-color:var(--border)">
+      <div class="mx-auto max-w-[1120px] px-4 sm:px-6 space-y-6">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]" style="color:var(--muted)">
+          <a href="/" class="hover:underline">Workbench</a>
+          <span>/</span>
+          <a href="/compare/" class="hover:underline">Compare</a>
+          <span>/</span>
+          <span style="color:var(--ink)">{pA.shortName} vs {pB.shortName}</span>
+        </div>
+
+        <div class="space-y-3">
+          <div class="eyebrow-mono">{PRICING_VERIFIED_STAMP} · Independent Editorial</div>
+          <h1 class="text-2xl sm:text-4xl font-medium leading-tight" style="color:var(--ink)">{page.h1}</h1>
+        </div>
+
+        <!-- Answer-First Quick Verdict Box -->
+        <div class="border-l-4 border p-4 sm:p-5 space-y-3" style="border-color:var(--border);border-left-color:var(--accent);background:var(--surface-elevated)">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-xs uppercase font-semibold" style="color:var(--success)">
+              Quick Verdict · Winner: {winner.name}
+            </span>
+            <span class="font-mono text-xs" style="color:var(--muted)">
+              Benchmark: {page.benchmarkInput.monthlyRuns.toLocaleString()} runs × {page.benchmarkInput.stepsPerRun} steps ({page.benchmarkInput.polling})
+            </span>
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed font-medium" style="color:var(--ink)">{page.quickVerdict}</p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href={`/api/go?p=${ctaSlug}&pos=compare_hero`}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="ui-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+            >
+              {ctaLabel} →
+            </a>
+            <a href={workbenchHref} class="ui-btn-outline px-4 py-2.5 text-xs sm:text-sm font-mono">
+              Open Exact Scenario in Workbench →
+            </a>
+          </div>
+          <p class="font-mono text-[10px]" style="color:var(--muted)">
+            FTC disclosure: Outbound partner links via /api/go may earn us a commission at zero extra cost to you.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Analytical Body -->
+    <div class="mx-auto max-w-[1120px] px-4 sm:px-6 py-10 space-y-10">
+      <!-- Intro + Billing Trap -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 space-y-4">
+          <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">
+            Why {pA.shortName} and {pB.shortName} Diverge at Scale
+          </h2>
+          <p class="text-sm sm:text-base leading-relaxed" style="color:var(--muted)">{page.uniqueIntro}</p>
+        </div>
+        <div class="lg:col-span-4 border p-4 space-y-2" style="border-color:var(--warn);background:var(--warn-bg)">
+          <div class="font-mono text-[11px] uppercase font-semibold" style="color:var(--warn)">Billing Trap Warning</div>
+          <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink)">{page.billingTrapNote}</p>
+        </div>
+      </section>
+
+      <!-- Worked Multi-Volume Bill Table -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <div class="eyebrow-mono">Worked Monthly &amp; Annual Math</div>
+            <h2 class="text-xl sm:text-2xl font-medium mt-1" style="color:var(--ink)">
+              {pA.shortName} vs {pB.shortName} Across 5 Volume Checkpoints
+            </h2>
+          </div>
+          <span class="font-mono text-xs" style="color:var(--muted)">
+            {page.benchmarkInput.stepsPerRun} steps/run · {page.benchmarkInput.polling} trigger · {page.benchmarkInput.activeWorkflows} workflows
+          </span>
+        </div>
+
+        <div class="overflow-x-auto border" style="border-color:var(--border);background:var(--surface-elevated)">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="border-b font-mono text-[11px] uppercase" style="border-color:var(--border);background:var(--surface);color:var(--muted)">
+                <th class="px-3.5 py-3">Monthly Runs</th>
+                <th class="px-3.5 py-3">{pA.shortName} ({pA.billingUnit})</th>
+                <th class="px-3.5 py-3">{pB.shortName} ({pB.billingUnit})</th>
+                <th class="px-3.5 py-3">Cheaper</th>
+                <th class="px-3.5 py-3">Annual Savings</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y font-mono" style="border-color:var(--border)">
+              {checkpoints.map((cp) => (
+                <tr>
+                  <td class="px-3.5 py-3 font-semibold" style="color:var(--ink)">{cp.runs.toLocaleString()}/mo</td>
+                  <td class="px-3.5 py-3" style="color:var(--ink)">
+                    {formatUsd(cp.costA.monthlyUsd)}/mo
+                    <span class="block text-[10px]" style="color:var(--muted)">{cp.costA.tierLabel}</span>
+                  </td>
+                  <td class="px-3.5 py-3" style="color:var(--ink)">
+                    {formatUsd(cp.costB.monthlyUsd)}/mo
+                    <span class="block text-[10px]" style="color:var(--muted)">{cp.costB.tierLabel}</span>
+                  </td>
+                  <td class="px-3.5 py-3 font-semibold" style="color:var(--success)">{cp.cheaper}</td>
+                  <td class="px-3.5 py-3 font-semibold" style="color:var(--success)">{formatUsd(cp.annualGap)}/yr</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Worked Formula Snippet -->
+      <section class="space-y-3">
+        <div class="eyebrow-mono">Reproducible Cost Formula</div>
+        <pre class="overflow-x-auto border p-4 font-mono text-xs leading-relaxed" style="border-color:var(--border);background:var(--surface);color:var(--ink)"><code>Benchmark: {page.benchmarkInput.monthlyRuns.toLocaleString()} runs/mo × {page.benchmarkInput.stepsPerRun} steps · Polling: {page.benchmarkInput.polling} · {page.benchmarkInput.activeWorkflows} workflows
+{pA.name}: {benchA.billableUnits.toLocaleString()} {pA.billingUnit} → {benchA.tierLabel} = {formatUsd(benchA.monthlyUsd)}/mo ({formatUsd(benchA.annualUsd)}/yr)
+{pB.name}: {benchB.billableUnits.toLocaleString()} {pB.billingUnit} → {benchB.tierLabel} = {formatUsd(benchB.monthlyUsd)}/mo ({formatUsd(benchB.annualUsd)}/yr)
+Annual Delta: {formatUsd(benchSavingsYr)}/yr in favor of {winner.name}</code></pre>
+      </section>
+
+      <!-- Architectural Breakdown -->
+      <section class="space-y-4">
+        <div class="eyebrow-mono">Architecture &amp; Operations</div>
+        <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">Key Technical Differences Beyond Sticker Price</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {page.architectureBreakdown.map((point, idx) => (
+            <div class="db-panel p-4 space-y-1.5">
+              <div class="font-mono text-[11px]" style="color:var(--eyebrow)">0{idx + 1}</div>
+              <p class="text-sm leading-relaxed" style="color:var(--ink)">{point}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Who Should Skip / When to Walk Away -->
+      <section class="space-y-4">
+        <div class="eyebrow-mono">Decision Guardrails</div>
+        <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">Who Should Skip / When to Walk Away</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="border p-5 space-y-2" style="border-color:var(--border);background:var(--surface-elevated)">
+            <div class="font-mono text-xs uppercase font-semibold" style="color:var(--accent)">Skip {pA.name} If…</div>
+            <p class="text-sm leading-relaxed" style="color:var(--muted)">{page.whoShouldSkipA}</p>
+          </div>
+          <div class="border p-5 space-y-2" style="border-color:var(--border);background:var(--surface-elevated)">
+            <div class="font-mono text-xs uppercase font-semibold" style="color:var(--accent)">Skip {pB.name} If…</div>
+            <p class="text-sm leading-relaxed" style="color:var(--muted)">{page.whoShouldSkipB}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Migration Checklist -->
+      <section class="border p-5 sm:p-6 space-y-4" style="border-color:var(--border);background:var(--surface)">
+        <div class="eyebrow-mono">Zero-Downtime Cutover</div>
+        <h2 class="text-xl font-medium" style="color:var(--ink)">Practical Migration Checklist</h2>
+        <ol class="space-y-2 text-sm list-decimal list-inside" style="color:var(--ink)">
+          {page.migrationChecklist.map((step) => (
+            <li class="leading-relaxed">{step}</li>
+          ))}
+        </ol>
+        <div class="pt-2 flex flex-wrap gap-3">
+          <a
+            href={`/api/go?p=${ctaSlug}&pos=compare_mid`}
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            class="ui-btn-primary px-4 py-2 text-xs sm:text-sm"
+          >
+            {ctaLabel} →
+          </a>
+          <a href={workbenchHref} class="ui-btn-outline px-4 py-2 text-xs sm:text-sm font-mono">
+            Customize Volume in Workbench →
+          </a>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="space-y-4">
+        <div class="eyebrow-mono">FAQ</div>
+        <h2 class="text-xl font-medium" style="color:var(--ink)">Common {pA.shortName} vs {pB.shortName} Questions</h2>
+        <div class="divide-y border" style="border-color:var(--border);background:var(--surface-elevated)">
+          {page.faqs.map((f) => (
+            <details class="p-4">
+              <summary class="cursor-pointer font-medium text-sm sm:text-base" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2.5 text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <!-- Related Matchups -->
+      <section class="border-t pt-8 space-y-4" style="border-color:var(--border)">
+        <div class="font-mono text-xs uppercase" style="color:var(--muted)">More 2026 Platform Audits</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {relatedComparisons.map((rc) => (
+            <a href={`/compare/${rc.slug}/`} class="db-panel p-3.5 hover:border-[var(--accent)] transition-colors">
+              <div class="text-xs font-semibold" style="color:var(--ink)">{rc.h1.split(':')[0]}</div>
+              <div class="font-mono text-[11px] mt-1" style="color:var(--link)">Compare →</div>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  </article>
+
+  <!-- MOBILE-ONLY STICKY BOTTOM WINNER CTA BAR -->
+  <div
+    class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t px-3 py-2.5 flex items-center justify-between gap-3 shadow-lg"
+    style="background:var(--surface-elevated);border-color:var(--border)"
+  >
+    <div class="min-w-0">
+      <div class="font-mono text-[10px] uppercase" style="color:var(--success)">Winner: {winner.shortName}</div>
+      <div class="font-mono text-xs font-semibold truncate" style="color:var(--ink)">
+        {formatUsd(benchWinner.monthlyUsd)}/mo · Save {formatUsd(benchSavingsYr)}/yr
+      </div>
+    </div>
+    <a
+      href={`/api/go?p=${ctaSlug}&pos=mobile_sticky`}
+      target="_blank"
+      rel="sponsored nofollow noopener"
+      class="ui-btn-primary px-3 py-2 text-xs whitespace-nowrap shrink-0"
+    >
+      Try {winner.shortName} →
+    </a>
+  </div>
+</BaseLayout>

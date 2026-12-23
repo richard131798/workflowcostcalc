@@ -1,0 +1,230 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { VOLUME_PAGES, type VolumePageDef } from '../../data/pages';
+import {
+  PLATFORM_MAP,
+  PRICING_VERIFIED_STAMP,
+  calculateAllPlatforms,
+  formatUsd,
+} from '../../data/platforms';
+
+export function getStaticPaths() {
+  return VOLUME_PAGES.map((page) => ({
+    params: { slug: page.slug },
+    props: { page },
+  }));
+}
+
+interface Props {
+  page: VolumePageDef;
+}
+
+const { page } = Astro.props;
+const calc = calculateAllPlatforms(page.input);
+const cloudPick = PLATFORM_MAP[page.recommendedCloudId];
+const cloudRes = calc.results.find((r) => r.platform.id === cloudPick.id)!;
+const vpsRes = calc.results.find((r) => r.platform.id === page.recommendedVpsId)!;
+
+const ctaSlug = cloudPick.affiliateSlug || 'make';
+const ctaLabel = cloudPick.ctaTemplate.replace('{savings}', formatUsd(cloudRes.savingsVsZapierYr));
+
+const workbenchHref = `/?runs=${page.input.monthlyRuns}&steps=${page.input.stepsPerRun}&poll=${page.input.polling}&wf=${page.input.activeWorkflows}&payload=${page.input.heavyPayload ? 1 : 0}&vps=${page.input.canSelfHost ? 1 : 0}`;
+const relatedVolumes = VOLUME_PAGES.filter((v) => v.slug !== page.slug).slice(0, 4);
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Workbench', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Volumes', item: `${SITE.url}/volumes/` },
+    { '@type': 'ListItem', position: 3, name: page.h1.split(':')[0], item: `${SITE.url}/volumes/${page.slug}/` },
+  ],
+};
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: page.h1,
+  description: page.description,
+  url: `${SITE.url}/volumes/${page.slug}/`,
+  dateModified: '2026-12-23',
+  author: { '@type': 'Organization', name: SITE.name },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: page.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  jsonLd={[breadcrumbLd, articleLd, faqLd]}
+>
+  <article class="pb-14">
+    <section class="border-b py-10" style="background:var(--surface);border-color:var(--border)">
+      <div class="mx-auto max-w-[1120px] px-4 sm:px-6 space-y-6">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]" style="color:var(--muted)">
+          <a href="/" class="hover:underline">Workbench</a>
+          <span>/</span>
+          <a href="/volumes/" class="hover:underline">Volumes</a>
+          <span>/</span>
+          <span style="color:var(--ink)">{page.slug}</span>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="eyebrow-mono">
+            {PRICING_VERIFIED_STAMP} · {page.input.monthlyRuns.toLocaleString()} Runs × {page.input.stepsPerRun} Steps ({page.input.polling})
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-medium leading-tight" style="color:var(--ink)">{page.h1}</h1>
+        </div>
+
+        <!-- Answer-First Verdict Box -->
+        <div class="border-l-4 border p-4 sm:p-5 space-y-3" style="border-color:var(--border);border-left-color:var(--accent);background:var(--surface-elevated)">
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+            <span class="font-semibold uppercase" style="color:var(--success)">
+              Best Cloud: {cloudPick.name} ({formatUsd(cloudRes.monthlyUsd)}/mo)
+            </span>
+            <span style="color:var(--muted)">
+              Self-Hosted VPS: {formatUsd(vpsRes.monthlyUsd)}/mo · Zapier Baseline: {formatUsd(calc.zapier.monthlyUsd)}/mo
+            </span>
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed font-medium" style="color:var(--ink)">{page.quickVerdict}</p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href={`/api/go?p=${ctaSlug}&pos=volume_hero`}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="ui-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+            >
+              {ctaLabel} →
+            </a>
+            <a
+              href="/api/go?p=cloudways&pos=volume_vps"
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="ui-btn-dark px-4 py-2.5 text-xs sm:text-sm"
+            >
+              Deploy n8n on Cloudways ({formatUsd(vpsRes.monthlyUsd)}/mo) →
+            </a>
+            <a href={workbenchHref} class="ui-btn-outline px-4 py-2.5 text-xs sm:text-sm font-mono">
+              Modify in Workbench →
+            </a>
+          </div>
+          <p class="font-mono text-[10px]" style="color:var(--muted)">
+            FTC disclosure: Outbound links via /api/go may earn us a commission at zero extra cost to you.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-[1120px] px-4 sm:px-6 py-10 space-y-10">
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 space-y-3">
+          <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">Cost Dynamics for This Workload</h2>
+          <p class="text-sm sm:text-base leading-relaxed" style="color:var(--muted)">{page.uniqueIntro}</p>
+        </div>
+        <div class="lg:col-span-4 border p-4 space-y-2" style="border-color:var(--border);background:var(--surface)">
+          <div class="font-mono text-[11px] uppercase font-semibold" style="color:var(--eyebrow)">Operational Bottleneck</div>
+          <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink)">{page.bottleneckAnalysis}</p>
+        </div>
+      </section>
+
+      <!-- Full 8-Platform Cost Breakdown Table -->
+      <section class="space-y-4">
+        <div class="eyebrow-mono">Complete 8-Platform Invoice Audit</div>
+        <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">Exact Monthly &amp; Annual Bills Ranked Lowest to Highest</h2>
+        <div class="overflow-x-auto border" style="border-color:var(--border);background:var(--surface-elevated)">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="border-b font-mono text-[11px] uppercase" style="border-color:var(--border);background:var(--surface);color:var(--muted)">
+                <th class="px-3.5 py-3">Platform</th>
+                <th class="px-3.5 py-3">Billable Units</th>
+                <th class="px-3.5 py-3">Required Tier</th>
+                <th class="px-3.5 py-3">Monthly</th>
+                <th class="px-3.5 py-3">Annual</th>
+                <th class="px-3.5 py-3">Save vs Zapier</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y font-mono" style="border-color:var(--border)">
+              {calc.results.map((r) => (
+                <tr>
+                  <td class="px-3.5 py-3 font-sans font-semibold" style="color:var(--ink)">{r.platform.name}</td>
+                  <td class="px-3.5 py-3 text-xs" style="color:var(--muted)">{r.billableUnits.toLocaleString()} {r.platform.billingUnit}</td>
+                  <td class="px-3.5 py-3 text-xs" style="color:var(--ink)">{r.tierLabel}</td>
+                  <td class="px-3.5 py-3 font-semibold" style="color:var(--ink)">{formatUsd(r.monthlyUsd)}</td>
+                  <td class="px-3.5 py-3" style="color:var(--muted)">{formatUsd(r.annualUsd)}</td>
+                  <td class="px-3.5 py-3 font-semibold" style={r.savingsVsZapierYr > 0 ? 'color:var(--success)' : 'color:var(--muted)'}>
+                    {r.savingsVsZapierYr > 0 ? `${formatUsd(r.savingsVsZapierYr)}/yr` : 'Baseline'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Architecture Notes -->
+      <section class="space-y-4">
+        <div class="eyebrow-mono">Worked Unit Math</div>
+        <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">How Each Platform Meters This Scenario</h2>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 list-none">
+          {page.architectureNotes.map((note, idx) => (
+            <li class="db-panel p-4 space-y-1">
+              <div class="font-mono text-[11px]" style="color:var(--eyebrow)">0{idx + 1}</div>
+              <p class="text-sm leading-relaxed" style="color:var(--ink)">{note}</p>
+            </li>
+          ))}
+        </ul>
+        <pre class="overflow-x-auto border p-4 font-mono text-xs leading-relaxed" style="border-color:var(--border);background:var(--surface);color:var(--ink)"><code>Workload Spec: runs={page.input.monthlyRuns} steps={page.input.stepsPerRun} poll={page.input.polling} workflows={page.input.activeWorkflows}
+Zapier Baseline : {formatUsd(calc.zapier.monthlyUsd)}/mo ({formatUsd(calc.zapier.annualUsd)}/yr)
+Best Cloud Pick : {cloudPick.name} — {formatUsd(cloudRes.monthlyUsd)}/mo (Save {formatUsd(cloudRes.savingsVsZapierYr)}/yr)
+Self-Hosted VPS : n8n VPS — {formatUsd(vpsRes.monthlyUsd)}/mo (Save {formatUsd(vpsRes.savingsVsZapierYr)}/yr)</code></pre>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <a href={workbenchHref} class="ui-btn-primary px-4 py-2 text-xs sm:text-sm">Open This Scenario in Workbench →</a>
+          <a href="/compare/" class="ui-btn-outline px-4 py-2 text-xs sm:text-sm font-mono">Compare Platforms Head-to-Head →</a>
+        </div>
+      </section>
+
+      <!-- Who Should Skip / When to Walk Away -->
+      <section class="border-l-4 border p-5 space-y-2" style="border-color:var(--border);border-left-color:var(--ink);background:var(--surface)">
+        <div class="font-mono text-xs uppercase font-semibold" style="color:var(--eyebrow)">Who Should Skip / When to Walk Away</div>
+        <p class="text-sm leading-relaxed" style="color:var(--ink)">{page.whenToWalkAway}</p>
+      </section>
+
+      <!-- FAQs -->
+      <section class="space-y-4">
+        <div class="eyebrow-mono">FAQ</div>
+        <h2 class="text-xl font-medium" style="color:var(--ink)">Scenario Questions Answered</h2>
+        <div class="divide-y border" style="border-color:var(--border);background:var(--surface-elevated)">
+          {page.faqs.map((f) => (
+            <details class="p-4">
+              <summary class="cursor-pointer font-medium text-sm sm:text-base" style="color:var(--ink)">{f.q}</summary>
+              <p class="mt-2.5 text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <!-- Related Scenarios -->
+      <section class="border-t pt-8 space-y-4" style="border-color:var(--border)">
+        <div class="font-mono text-xs uppercase" style="color:var(--muted)">More Volume Benchmarks</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {relatedVolumes.map((rv) => (
+            <a href={`/volumes/${rv.slug}/`} class="db-panel p-3.5 hover:border-[var(--accent)] transition-colors">
+              <div class="text-xs font-semibold" style="color:var(--ink)">{rv.h1.split(':')[0]}</div>
+              <div class="font-mono text-[11px] mt-1" style="color:var(--link)">Inspect →</div>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  </article>
+</BaseLayout>

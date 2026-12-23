@@ -1,0 +1,234 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { PRICING_VERIFIED_STAMP } from '../data/platforms';
+
+const CONTACT_EMAIL = 'wc@workflowcostcalc.com';
+
+const contactLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: `Contact & Pricing Corrections — ${SITE.name}`,
+  url: `${SITE.url}/contact/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    email: CONTACT_EMAIL,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Workbench', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Contact', item: `${SITE.url}/contact/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Contact & Pricing Corrections — WorkflowCostCalc"
+  description="Report Zapier, Make, n8n, or VPS pricing tier updates to WorkflowCostCalc. 72-hour correction SLA, direct email contact, and zero vendor sponsorship."
+  pageType="contact"
+  jsonLd={[contactLd, breadcrumbLd]}
+>
+  <section data-track-sec="contact_main" class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-8 text-sm leading-relaxed" style="color:var(--muted)">
+    <div class="space-y-2">
+      <div class="eyebrow-mono">{PRICING_VERIFIED_STAMP} · Independent Editorial — Zero Vendor Sponsorship</div>
+      <h1 class="text-3xl font-medium" style="color:var(--ink)">Contact &amp; Pricing Tier Corrections</h1>
+      <p>
+        Spot a pricing tier change, polling-interval rule update, or overage formula discrepancy on Zapier, Make, n8n Cloud, Activepieces, Pabbly, or VPS hosting? Send the source link directly to our editorial desk.
+      </p>
+    </div>
+
+    <!-- Direct Email & Copy Box -->
+    <div class="border p-5 sm:p-6 space-y-4" style="border-color:var(--ink);background:var(--surface-elevated)">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="space-y-1">
+          <div class="font-mono text-[11px] uppercase tracking-wider" style="color:var(--accent)">
+            Direct Editorial &amp; Support Desk
+          </div>
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            class="text-lg sm:text-xl font-mono font-semibold underline break-all"
+            style="color:var(--ink)"
+          >
+            {CONTACT_EMAIL}
+          </a>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            id="wcc-copy-email"
+            data-email={CONTACT_EMAIL}
+            class="ui-btn-dark px-3.5 py-2 text-xs font-mono cursor-pointer spring-press"
+          >
+            Copy Email
+          </button>
+          <a
+            href={`mailto:${CONTACT_EMAIL}?subject=Pricing%20Tier%20Correction%20—%20WorkflowCostCalc`}
+            class="ui-btn-outline px-3.5 py-2 text-xs font-mono"
+          >
+            Open Mail App
+          </a>
+        </div>
+      </div>
+
+      <div id="wcc-copy-email-status" class="font-mono text-xs min-h-[1rem]" style="color:var(--success)" aria-live="polite"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t text-xs" style="border-color:var(--border)">
+        <div class="border p-3" style="border-color:var(--border);background:var(--surface)">
+          <div class="font-mono text-[10px] uppercase" style="color:var(--ink)">72-Hour Pricing Correction SLA</div>
+          <p class="mt-1">
+            Verified vendor rate changes (monthly or annual tiers, task/operation caps, or polling rules) are audited and patched in our calculator within <strong>72 hours</strong>.
+          </p>
+        </div>
+        <div class="border p-3" style="border-color:var(--border);background:var(--surface)">
+          <div class="font-mono text-[10px] uppercase" style="color:var(--ink)">Zero Vendor Sponsorship</div>
+          <p class="mt-1">
+            WorkflowCostCalc accepts zero paid placements, sponsored rankings, or vendor-edited reviews. Outbound links via <code>/api/go</code> may earn an affiliate commission at zero extra cost to you.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- What to Include in a Correction Report -->
+    <div class="border p-5 space-y-3" style="border-color:var(--border);background:var(--surface)">
+      <h2 class="text-lg font-medium" style="color:var(--ink)">How to Submit a Fast Pricing Update</h2>
+      <p>Include three details in your email so we can verify and publish the correction in one pass:</p>
+      <ul class="space-y-2 list-disc list-inside">
+        <li><strong style="color:var(--ink)">Platform &amp; Billing Cycle:</strong> Specify the vendor (e.g., Zapier Pro 50k, Make Pro 40k, n8n Cloud Pro) and whether the rate applies to monthly or annual billing.</li>
+        <li><strong style="color:var(--ink)">Primary Source URL:</strong> Link to the official vendor pricing table, changelog, or billing documentation showing the updated USD rate or unit cap.</li>
+        <li><strong style="color:var(--ink)">Scenario Link (Optional):</strong> Paste your workbench URL (e.g., <code>/?runs=50000&amp;steps=8&amp;billing=annual</code>) if a specific edge case or polling multiplier looks off.</li>
+      </ul>
+    </div>
+
+    <!-- Verified Platform Audit Scope & SLA Table -->
+    <div class="border p-5 space-y-3" style="border-color:var(--border);background:var(--surface)">
+      <h2 class="text-lg font-medium" style="color:var(--ink)">Tracked Platforms, Audit Cadence &amp; Correction Scope</h2>
+      <p>
+        Every pricing tier in the WorkflowCostCalc engine is re-verified monthly against public USD billing tables. When a vendor adjusts task caps, annual billing discounts, or polling rules, we patch the canonical dataset within 72 hours.
+      </p>
+      <div class="overflow-x-auto border" style="border-color:var(--border);background:var(--surface-elevated)">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b font-mono text-[11px] uppercase" style="border-color:var(--border);background:var(--surface);color:var(--muted)">
+              <th class="px-3 py-2.5">Platform</th>
+              <th class="px-3 py-2.5">Billing Unit</th>
+              <th class="px-3 py-2.5">Entry Paid Tier</th>
+              <th class="px-3 py-2.5">Annual Discount</th>
+              <th class="px-3 py-2.5">Correction SLA</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            <tr>
+              <td class="px-3 py-2 font-semibold" style="color:var(--ink)">Zapier</td>
+              <td class="px-3 py-2 font-mono">Tasks</td>
+              <td class="px-3 py-2 font-mono">$29.99/mo (750 tasks)</td>
+              <td class="px-3 py-2 font-mono">~20% off</td>
+              <td class="px-3 py-2 font-mono">≤ 72 hours</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-semibold" style="color:var(--ink)">Make (Integromat)</td>
+              <td class="px-3 py-2 font-mono">Operations</td>
+              <td class="px-3 py-2 font-mono">$10.59/mo (10k ops)</td>
+              <td class="px-3 py-2 font-mono">~20% off</td>
+              <td class="px-3 py-2 font-mono">≤ 72 hours</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-semibold" style="color:var(--ink)">n8n Cloud</td>
+              <td class="px-3 py-2 font-mono">Executions</td>
+              <td class="px-3 py-2 font-mono">$24.00/mo (2.5k runs)</td>
+              <td class="px-3 py-2 font-mono">~20% off</td>
+              <td class="px-3 py-2 font-mono">≤ 72 hours</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-semibold" style="color:var(--ink)">n8n Self-Hosted (VPS)</td>
+              <td class="px-3 py-2 font-mono">Flat VPS RAM</td>
+              <td class="px-3 py-2 font-mono">$14.00/mo (2GB NVMe)</td>
+              <td class="px-3 py-2 font-mono">Flat rate (0%)</td>
+              <td class="px-3 py-2 font-mono">≤ 72 hours</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-semibold" style="color:var(--ink)">Activepieces Cloud</td>
+              <td class="px-3 py-2 font-mono">Tasks</td>
+              <td class="px-3 py-2 font-mono">$25.00/mo (10k tasks)</td>
+              <td class="px-3 py-2 font-mono">~20% off</td>
+              <td class="px-3 py-2 font-mono">≤ 72 hours</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-semibold" style="color:var(--ink)">Pabbly Connect</td>
+              <td class="px-3 py-2 font-mono">Tasks</td>
+              <td class="px-3 py-2 font-mono">$19.00/mo (12k tasks)</td>
+              <td class="px-3 py-2 font-mono">~20% off</td>
+              <td class="px-3 py-2 font-mono">≤ 72 hours</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Primary Official Vendor Pricing Docs -->
+    <div class="border p-5 space-y-3" style="border-color:var(--border);background:var(--surface-elevated)">
+      <h2 class="text-lg font-medium" style="color:var(--ink)">Official Vendor Pricing Documentation</h2>
+      <p>Cross-check live regional taxes, enterprise quotes, and annual billing discounts directly against primary vendor sources:</p>
+      <ul class="space-y-2 font-mono text-xs">
+        <li>
+          <a href="https://zapier.com/pricing" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--link)">
+            zapier.com/pricing — Official Zapier Task Plans &amp; Annual Billing ↗
+          </a>
+        </li>
+        <li>
+          <a href="https://www.make.com/en/pricing" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--link)">
+            make.com/en/pricing — Official Make Operations &amp; Core/Pro/Teams Tiers ↗
+          </a>
+        </li>
+        <li>
+          <a href="https://n8n.io/pricing/" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--link)">
+            n8n.io/pricing/ — Official n8n Cloud Execution Tiers ↗
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="border p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style="border-color:var(--border);background:var(--surface)">
+      <div class="space-y-1">
+        <div class="font-mono text-[11px] uppercase" style="color:var(--accent)">Re-Run Your Workload</div>
+        <p class="text-xs">Compare monthly vs annual (-20%) breakeven curves across all 8 automation platforms.</p>
+      </div>
+      <a href="/?runs=10000&steps=5&billing=annual" class="ui-btn-primary px-4 py-2 text-xs font-mono text-center shrink-0">
+        Open Breakeven Workbench →
+      </a>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs">
+      <a href="/" class="underline" style="color:var(--link)">← Back to Breakeven Workbench</a>
+      <a href="/about/" class="underline" style="color:var(--link)">Read Pricing Methodology</a>
+      <a href="/compare/" class="underline" style="color:var(--link)">Browse 12 Comparisons</a>
+      <a href="/refund/" class="underline" style="color:var(--link)">Affiliate Disclosure</a>
+    </div>
+  </section>
+
+  <script>
+    import { safeCopyText } from '@mf/core/client/checkout';
+
+    const copyBtn = document.getElementById('wcc-copy-email') as HTMLButtonElement | null;
+    const statusEl = document.getElementById('wcc-copy-email-status');
+
+    copyBtn?.addEventListener('click', async () => {
+      const email = copyBtn.dataset.email || 'wc@workflowcostcalc.com';
+      const ok = await safeCopyText(email);
+      if (statusEl) {
+        statusEl.textContent = ok
+          ? `Copied ${email} to clipboard.`
+          : `Copy blocked — email ${email} directly.`;
+        setTimeout(() => {
+          if (statusEl.textContent?.includes(email)) statusEl.textContent = '';
+        }, 3200);
+      }
+    });
+  </script>
+</BaseLayout>

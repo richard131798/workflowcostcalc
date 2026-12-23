@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { PRICING_VERIFIED_STAMP } from '../data/platforms';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `Methodology & Sources | ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Workbench', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Methodology', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title={`Methodology & Pricing Sources | ${SITE.name}`}
+  description="How WorkflowCostCalc models verified Dec 2026 Zapier, Make, n8n, and VPS pricing tiers with zero vendor sponsorship."
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <section class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed" style="color:var(--muted)">
+    <div class="space-y-2">
+      <div class="eyebrow-mono">{PRICING_VERIFIED_STAMP} · Independent Editorial — Zero Vendor Sponsorship</div>
+      <h1 class="text-3xl font-medium" style="color:var(--ink)">About {SITE.name} &amp; Pricing Methodology</h1>
+    </div>
+
+    <p>
+      <strong style="color:var(--ink)">{SITE.name}</strong> is an independent total-cost-of-ownership (TCO) workbench built for RevOps managers, SaaS founders, and platform engineers evaluating workflow automation invoices. Every calculation executes deterministically inside your browser with zero login walls.
+    </p>
+
+    <div class="border p-5 space-y-3" style="border-color:var(--border);background:var(--surface)">
+      <h2 class="text-lg font-medium" style="color:var(--ink)">How We Normalize Billing Units</h2>
+      <ul class="space-y-2 list-disc list-inside">
+        <li><strong style="color:var(--ink)">Task-Based Tools (Zapier, Pabbly, Activepieces):</strong> Meter every external action step (steps − 1 per run). Empty polling checks incur $0.</li>
+        <li><strong style="color:var(--ink)">Operation-Based Tools (Make):</strong> Meter every module execution including scheduled polling wake-ups (43,200 idle ops/mo per 1-minute workflow).</li>
+        <li><strong style="color:var(--ink)">Execution-Based Tools (n8n Cloud):</strong> Meter 1 full workflow run regardless of whether it contains 2 nodes or 25 nodes.</li>
+        <li><strong style="color:var(--ink)">Self-Hosted VPS (n8n Community Edition):</strong> $0 software license; sized conservatively by RAM headroom (2GB–16GB NVMe VPS + PostgreSQL/Redis).</li>
+      </ul>
+    </div>
+
+    <div class="border p-5 space-y-3" style="border-color:var(--border);background:var(--surface-elevated)">
+      <h2 class="text-lg font-medium" style="color:var(--ink)">When Enterprise iPaaS / Custom Code Beats No-Code</h2>
+      <p>
+        We explicitly recommend walking away from no-code automation whenever: (1) a single deterministic webhook sync exceeds 250,000 events/month (custom Cloudflare Workers or AWS Lambda cost under $5/mo), (2) healthcare or regulated workloads require a signed HIPAA BAA (use Workato or self-hosted n8n in an audited VPC), or (3) sub-second checkout latency is required.
+      </p>
+    </div>
+
+    <div class="border p-5 space-y-3" style="border-color:var(--border);background:var(--surface)">
+      <h2 class="text-lg font-medium" style="color:var(--ink)">Primary Official Pricing References</h2>
+      <p>All pricing tables are audited directly against primary vendor documentation:</p>
+      <ul class="space-y-1.5 font-mono text-xs">
+        <li>
+          <a href="https://zapier.com/pricing" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--link)">
+            https://zapier.com/pricing — Official Zapier Task Tiers ↗
+          </a>
+        </li>
+        <li>
+          <a href="https://www.make.com/en/pricing" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--link)">
+            https://www.make.com/en/pricing — Official Make Operation Plans ↗
+          </a>
+        </li>
+        <li>
+          <a href="https://n8n.io/pricing/" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--link)">
+            https://n8n.io/pricing/ — Official n8n Cloud Execution Plans ↗
+          </a>
+        </li>
+        <li>
+          <a href="https://docs.n8n.io/hosting/" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--link)">
+            https://docs.n8n.io/hosting/ — Official n8n Self-Hosting &amp; Queue Docs ↗
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <p>
+      Pricing Tiers Verified: Dec 2026 · Independent Editorial — Zero Vendor Sponsorship. Outbound partner links routed via <code>/api/go</code> may earn an affiliate commission at zero extra cost to you. Spot a vendor tier change? Email <a href={`mailto:${SITE.email}`} class="font-medium underline" style="color:var(--link)">{SITE.email}</a>.
+    </p>
+  </section>
+</BaseLayout>

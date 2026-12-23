@@ -1,0 +1,1279 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { PLATFORMS, PRICING_VERIFIED_STAMP, calculateAllPlatforms, formatUsd } from '../data/platforms';
+import { COMPARISON_PAGES, VOLUME_PAGES } from '../data/pages';
+
+const defaultInput = {
+  monthlyRuns: 10000,
+  stepsPerRun: 5,
+  polling: 'webhook' as const,
+  activeWorkflows: 12,
+  heavyPayload: false,
+  canSelfHost: false,
+};
+const initialCalc = calculateAllPlatforms(defaultInput);
+
+const webAppLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: `${SITE.name} — Automation Cost Workbench`,
+  url: `${SITE.url}/`,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: SITE.description,
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Workbench', item: `${SITE.url}/` }],
+};
+
+const homeFaqs = [
+  {
+    q: 'Why does Make cost more than Zapier when 1-minute polling is enabled?',
+    a: 'Make charges 1 Operation every time a scheduled polling trigger wakes up—even when zero new records exist. One workflow on 1-minute polling burns 43,200 idle operations per month. Zapier and n8n bill $0 for empty trigger checks.',
+  },
+  {
+    q: 'How does n8n execution-based billing differ from Zapier tasks?',
+    a: 'Zapier charges 1 Task for every individual action step inside a Zap. n8n Cloud charges 1 Execution for an entire workflow run regardless of whether it executes 3 nodes or 25 nodes, cutting multi-step bills by 75%–92%.',
+  },
+  {
+    q: 'At what monthly volume does self-hosting n8n on a VPS pay off?',
+    a: 'Below 10,000 runs/mo, managed n8n Cloud ($24–$60/mo) usually beats the hidden engineering cost of Docker maintenance. Above 25,000–50,000 runs/mo, a $28/mo 4GB Cloudways or DigitalOcean VPS saves $1,300 to $16,000+ per year.',
+  },
+  {
+    q: 'Are the pricing tiers in WorkflowCostCalc sponsored by any vendor?',
+    a: 'No. Every pricing tier is audited independently from official Dec 2026 vendor pricing pages with zero vendor sponsorship. Outbound links via /api/go may earn an affiliate commission at no extra cost to you.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: homeFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const serializedPlatforms = JSON.stringify(PLATFORMS);
+---
+
+<BaseLayout
+  title="Zapier vs Make vs n8n Cost Calculator (2026)"
+  description="Interactive 2026 automation TCO workbench: compare Zapier Tasks, Make Operations, n8n Cloud, self-hosted VPS, Activepieces, and Pabbly with polling math."
+  pageType="home"
+  hideNextSteps={true}
+  jsonLd={[webAppLd, breadcrumbLd, faqLd]}
+>
+  <!-- TOPOLOGY A: APP-FIRST 100VH WORKBENCH (ZERO MARKETING HERO ABOVE THE FOLD) -->
+  <section
+    data-track-sec="workbench"
+    aria-label="Automation Cost Workbench"
+    class="border-b"
+    style="background:var(--bg);border-color:var(--border)"
+  >
+    <!-- Compact Answer-First Verdict & Deep-Link Preset Strip -->
+    <div class="border-b px-3 sm:px-5 py-2.5" style="background:var(--surface);border-color:var(--border)">
+      <div class="mx-auto max-w-[1440px] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 class="text-sm sm:text-[15px] font-semibold tracking-tight whitespace-nowrap" style="color:var(--ink)">
+            Automation Cost Workbench
+          </h1>
+          <span class="hidden sm:inline" style="color:var(--border-strong)">|</span>
+          <p id="wcc-top-verdict" class="text-xs sm:text-[13px] font-medium truncate" style="color:var(--ink)">
+            At 10,000 runs × 5 steps, <strong style="color:var(--success)">{initialCalc.winner.platform.name} ({formatUsd(initialCalc.winner.monthlyUsd)}/mo)</strong> beats Zapier ({formatUsd(initialCalc.zapier.monthlyUsd)}/mo) — Save {formatUsd(initialCalc.winner.savingsVsZapierYr)}/yr
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0" aria-label="Popular volume presets">
+          <span class="font-mono text-[10px] uppercase tracking-wider mr-1" style="color:var(--muted)">Presets:</span>
+          <a
+            href="/?runs=10000&steps=5"
+            data-preset="10000,5,webhook,12,0,0"
+            class="wcc-preset-chip border px-2 py-1 font-mono text-[11px] hover:border-[var(--accent)] transition-colors"
+            style="border-color:var(--border);background:var(--surface-elevated);color:var(--ink)"
+          >
+            10k Runs · 5 Steps
+          </a>
+          <a
+            href="/?runs=50000&steps=8&vps=1"
+            data-preset="50000,8,webhook,25,0,1"
+            class="wcc-preset-chip border px-2 py-1 font-mono text-[11px] hover:border-[var(--accent)] transition-colors"
+            style="border-color:var(--border);background:var(--surface-elevated);color:var(--ink)"
+          >
+            50k Runs · 8 Steps · VPS
+          </a>
+          <a
+            href="/?runs=2000&steps=4"
+            data-preset="2000,4,webhook,6,0,0"
+            class="wcc-preset-chip border px-2 py-1 font-mono text-[11px] hover:border-[var(--accent)] transition-colors"
+            style="border-color:var(--border);background:var(--surface-elevated);color:var(--ink)"
+          >
+            2k Runs · 4 Steps
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Pane App Canvas: Left Control Rail | Center Reactive Breakeven SVG Chart | Right Verdict Inspector -->
+    <div class="mx-auto max-w-[1440px] grid grid-cols-1 lg:grid-cols-[296px_minmax(0,1fr)_340px] min-h-[calc(100vh-98px)]">
+      <!-- LEFT CONTROL RAIL -->
+      <aside
+        data-track-sec="controls"
+        class="border-b lg:border-b-0 lg:border-r p-4 sm:p-5 flex flex-col justify-between gap-5"
+        style="background:var(--surface);border-color:var(--border)"
+      >
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="eyebrow-mono">01 / Workload Parameters</span>
+            <button
+              type="button"
+              id="wcc-reset-btn"
+              class="font-mono text-[11px] underline cursor-pointer"
+              style="color:var(--muted)"
+            >
+              Reset
+            </button>
+          </div>
+
+          <!-- Billing Cycle Toggle (Monthly vs Annual -20%) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium" style="color:var(--ink)">Billing Cycle</span>
+              <span id="wcc-billing-badge" class="font-mono text-[10px]" style="color:var(--muted)">Standard monthly</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Billing Cycle">
+              <button
+                type="button"
+                data-billing="monthly"
+                aria-pressed="true"
+                class="wcc-billing-btn border px-2 py-1.5 font-mono text-[11px] cursor-pointer transition-colors"
+                style="background:var(--ink);color:var(--bg);border-color:var(--ink)"
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                data-billing="annual"
+                aria-pressed="false"
+                class="wcc-billing-btn border px-2 py-1.5 font-mono text-[11px] cursor-pointer transition-colors"
+                style="background:var(--surface-elevated);color:var(--ink);border-color:var(--border)"
+              >
+                Annual (-20%)
+              </button>
+            </div>
+          </div>
+
+          <!-- Monthly Runs -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="wcc-runs" class="font-medium" style="color:var(--ink)">Monthly Workflow Runs</label>
+              <input
+                type="number"
+                id="wcc-runs-num"
+                name="monthly_runs_num"
+                min="500"
+                max="250000"
+                step="500"
+                value="10000"
+                aria-label="Monthly Workflow Runs Number"
+                class="w-24 border px-2 py-0.5 text-right font-mono text-xs"
+                style="border-color:var(--border-strong);background:var(--surface-elevated);color:var(--ink)"
+              />
+            </div>
+            <input
+              type="range"
+              id="wcc-runs"
+              name="monthly_runs"
+              min="500"
+              max="250000"
+              step="500"
+              value="10000"
+              class="wcc-slider"
+            />
+            <div class="flex justify-between font-mono text-[10px]" style="color:var(--muted)">
+              <span>500</span>
+              <span>50k</span>
+              <span>150k</span>
+              <span>250k</span>
+            </div>
+          </div>
+
+          <!-- Avg Steps / Operations per Run -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="wcc-steps" class="font-medium" style="color:var(--ink)">Avg Steps / Ops per Run</label>
+              <span id="wcc-steps-val" class="font-mono font-semibold" style="color:var(--accent)">5 steps</span>
+            </div>
+            <input
+              type="range"
+              id="wcc-steps"
+              name="steps_per_run"
+              min="2"
+              max="25"
+              step="1"
+              value="5"
+              class="wcc-slider"
+            />
+            <div class="flex justify-between font-mono text-[10px]" style="color:var(--muted)">
+              <span>2 (Simple)</span>
+              <span>8 (CRM)</span>
+              <span>15 (AI)</span>
+              <span>25</span>
+            </div>
+          </div>
+
+          <!-- Polling Trigger Interval -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium" style="color:var(--ink)">Trigger Polling Interval</span>
+              <span id="wcc-poll-badge" class="font-mono text-[10px]" style="color:var(--success)">0 idle ops</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Trigger Polling Interval">
+              {[
+                { val: 'webhook', label: 'Webhook' },
+                { val: '15m', label: '15 min' },
+                { val: '5m', label: '5 min' },
+                { val: '1m', label: '1 min' },
+              ].map((opt) => (
+                <button
+                  type="button"
+                  data-poll={opt.val}
+                  class={`wcc-poll-btn border px-2 py-1.5 font-mono text-[11px] cursor-pointer transition-colors ${opt.val === 'webhook' ? 'is-active' : ''}`}
+                  style={
+                    opt.val === 'webhook'
+                      ? 'background:var(--ink);color:var(--bg);border-color:var(--ink)'
+                      : 'background:var(--surface-elevated);color:var(--ink);border-color:var(--border)'
+                  }
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <!-- Active Workflows -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="wcc-workflows" class="font-medium" style="color:var(--ink)">Active Workflows</label>
+              <span id="wcc-workflows-val" class="font-mono font-semibold" style="color:var(--ink)">12</span>
+            </div>
+            <input
+              type="range"
+              id="wcc-workflows"
+              name="active_workflows"
+              min="3"
+              max="100"
+              step="1"
+              value="12"
+              class="wcc-slider"
+            />
+            <div class="flex justify-between font-mono text-[10px]" style="color:var(--muted)">
+              <span>3</span>
+              <span>25</span>
+              <span>50</span>
+              <span>100</span>
+            </div>
+          </div>
+
+          <!-- Heavy JSON Payload Toggle -->
+          <div class="border p-2.5 flex items-center justify-between gap-2" style="border-color:var(--border);background:var(--surface-elevated)">
+            <div class="min-w-0">
+              <label for="wcc-payload" class="block text-xs font-medium cursor-pointer" style="color:var(--ink)">
+                Heavy JSON / File Payload
+              </label>
+              <span class="block text-[11px]" style="color:var(--muted)">Line-item arrays, PDFs, &gt;2MB runs</span>
+            </div>
+            <input
+              type="checkbox"
+              id="wcc-payload"
+              name="heavy_payload"
+              class="h-4 w-4 accent-[#FF3621] cursor-pointer shrink-0"
+            />
+          </div>
+
+          <!-- Self-Host DevOps Comfort -->
+          <div class="space-y-1.5">
+            <span class="block text-xs font-medium" style="color:var(--ink)">Self-Host DevOps Comfort</span>
+            <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Self-Host DevOps Comfort">
+              <button
+                type="button"
+                data-vps="0"
+                class="wcc-vps-btn border px-2 py-1.5 font-mono text-[11px] cursor-pointer"
+                style="background:var(--ink);color:var(--bg);border-color:var(--ink)"
+              >
+                Managed Cloud
+              </button>
+              <button
+                type="button"
+                data-vps="1"
+                class="wcc-vps-btn border px-2 py-1.5 font-mono text-[11px] cursor-pointer"
+                style="background:var(--surface-elevated);color:var(--ink);border-color:var(--border)"
+              >
+                Docker VPS
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t pt-3 font-mono text-[10px] leading-relaxed" style="border-color:var(--border);color:var(--muted)">
+          <div>{PRICING_VERIFIED_STAMP}</div>
+          <div>Independent Editorial · Zero Vendor Sponsorship</div>
+        </div>
+      </aside>
+
+      <!-- CENTER FULL CANVAS: TRUE REACTIVE MULTI-CURVE BREAKEVEN SVG CHART -->
+      <div
+        data-track-sec="breakeven_chart"
+        class="p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0"
+        style="background:var(--bg)"
+      >
+        <div class="space-y-3">
+          <!-- Savings Banner & Legend Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border p-3" style="border-color:var(--border);background:var(--surface)">
+            <div>
+              <div class="eyebrow-mono">02 / Live Breakeven Curve</div>
+              <div id="wcc-savings-headline" class="text-base sm:text-lg font-semibold mt-0.5" style="color:var(--ink)">
+                Switch from Zapier → {initialCalc.winner.platform.name}: <span style="color:var(--success)">Save {formatUsd(initialCalc.winner.savingsVsZapierYr)}/yr</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 inline-block" style="background:#FF3621"></span>Zapier</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 inline-block" style="background:#6D28D9"></span>Make</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 inline-block" style="background:#016BC1"></span>n8n Cloud</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 inline-block" style="background:#00875C"></span>n8n VPS</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 inline-block" style="background:#D97706"></span>Activepieces</span>
+            </div>
+          </div>
+
+          <!-- Polling Tax Alert (shown dynamically when Make polling overhead > 0) -->
+          <div
+            id="wcc-polling-alert"
+            class="hidden border px-3 py-2 text-xs font-mono"
+            style="border-color:var(--warn);background:var(--warn-bg);color:var(--ink)"
+          >
+          </div>
+
+          <!-- Reactive SVG Breakeven Plot -->
+          <div class="border p-2 sm:p-3 overflow-hidden" style="border-color:var(--border);background:var(--chart-bg)">
+            <svg
+              id="wcc-chart-svg"
+              viewBox="0 0 720 370"
+              class="w-full h-auto block select-none"
+              role="img"
+              aria-label="Multi-curve monthly workflow automation cost breakeven chart"
+            >
+              <g id="wcc-grid-layer"></g>
+              <g id="wcc-curves-layer"></g>
+              <g id="wcc-markers-layer"></g>
+              <g id="wcc-axes-layer"></g>
+            </svg>
+          </div>
+
+          <!-- 3-Stat Telemetry Strip -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="border p-2.5" style="border-color:var(--border);background:var(--surface)">
+              <div class="font-mono text-[10px] uppercase" style="color:var(--muted)">Zapier Action Tasks</div>
+              <div id="wcc-stat-tasks" class="font-mono text-sm sm:text-base font-semibold mt-0.5" style="color:var(--ink)">40,000/mo</div>
+            </div>
+            <div class="border p-2.5" style="border-color:var(--border);background:var(--surface)">
+              <div class="font-mono text-[10px] uppercase" style="color:var(--muted)">Make Total Ops</div>
+              <div id="wcc-stat-ops" class="font-mono text-sm sm:text-base font-semibold mt-0.5" style="color:var(--ink)">50,000/mo</div>
+            </div>
+            <div class="border p-2.5" style="border-color:var(--border);background:var(--surface)">
+              <div class="font-mono text-[10px] uppercase" style="color:var(--muted)">n8n Executions</div>
+              <div id="wcc-stat-execs" class="font-mono text-sm sm:text-base font-semibold mt-0.5" style="color:var(--success)">10,000/mo</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Virality & Export Toolbar -->
+        <div class="border-t pt-3 flex flex-wrap items-center justify-between gap-2" style="border-color:var(--border)">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="wcc-copy-memo"
+              class="ui-btn-dark px-3 py-1.5 text-xs font-mono cursor-pointer spring-press"
+            >
+              Copy CFO Cost Memo
+            </button>
+            <button
+              type="button"
+              id="wcc-download-png"
+              class="ui-btn-outline px-3 py-1.5 text-xs font-mono cursor-pointer spring-press"
+            >
+              Download 1200×630 PNG
+            </button>
+            <button
+              type="button"
+              id="wcc-share-btn"
+              class="ui-btn-outline px-3 py-1.5 text-xs font-mono cursor-pointer spring-press"
+            >
+              Share Scenario
+            </button>
+            <button
+              type="button"
+              id="wcc-embed-btn"
+              class="ui-btn-outline px-3 py-1.5 text-xs font-mono cursor-pointer spring-press"
+            >
+              &lt;&gt; Embed
+            </button>
+          </div>
+          <span id="wcc-action-status" class="font-mono text-[11px]" style="color:var(--success)" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <!-- RIGHT FLOATING VERDICT & ANNUAL SAVINGS INSPECTOR -->
+      <aside
+        data-track-sec="verdict_inspector"
+        class="border-t lg:border-t-0 lg:border-l p-4 sm:p-5 flex flex-col justify-between gap-4"
+        style="background:var(--surface);border-color:var(--border)"
+      >
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="eyebrow-mono">03 / Verdict Inspector</span>
+            <span id="wcc-winner-unit" class="font-mono text-[10px] px-1.5 py-0.5 border" style="border-color:var(--border);background:var(--surface-elevated);color:var(--muted)">
+              {initialCalc.winner.platform.billingUnit}
+            </span>
+          </div>
+
+          <!-- Winner Highlight Card -->
+          <div class="border p-3.5 space-y-2.5" style="border-color:var(--ink);background:var(--surface-elevated)">
+            <div class="flex items-baseline justify-between gap-2">
+              <div>
+                <div class="font-mono text-[10px] uppercase" style="color:var(--success)">Recommended Pick</div>
+                <div id="wcc-winner-name" class="text-lg font-semibold" style="color:var(--ink)">
+                  {initialCalc.winner.platform.name}
+                </div>
+              </div>
+              <div class="text-right">
+                <div id="wcc-winner-mo" class="font-mono text-xl font-semibold" style="color:var(--ink)">
+                  {formatUsd(initialCalc.winner.monthlyUsd)}<span class="text-xs font-normal">/mo</span>
+                </div>
+                <div id="wcc-winner-yr" class="font-mono text-[11px]" style="color:var(--muted)">
+                  {formatUsd(initialCalc.winner.annualUsd)}/yr
+                </div>
+              </div>
+            </div>
+
+            <div id="wcc-winner-tier" class="font-mono text-[11px] px-2 py-1" style="background:var(--success-bg);color:var(--success)">
+              Tier: {initialCalc.winner.tierLabel} · Saves {formatUsd(initialCalc.winner.savingsVsZapierYr)}/yr vs Zapier
+            </div>
+
+            <a
+              id="wcc-primary-cta"
+              href={`/api/go?p=${initialCalc.winner.platform.affiliateSlug || 'make'}&pos=inspector`}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="ui-btn-primary block w-full text-center px-3 py-2.5 text-xs sm:text-[13px] leading-snug"
+            >
+              Start Free on Make (1,000 ops/mo) — Save {formatUsd(initialCalc.winner.savingsVsZapierYr)}/yr →
+            </a>
+
+            <a
+              id="wcc-secondary-cta"
+              href="/api/go?p=cloudways&pos=inspector_vps"
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="ui-btn-outline block w-full text-center px-3 py-2 text-xs font-mono"
+            >
+              Or Deploy Self-Hosted n8n on Cloudways →
+            </a>
+
+            <p class="font-mono text-[10px] leading-tight" style="color:var(--muted)">
+              FTC disclosure: Partner links via /api/go may earn us a referral commission at zero extra cost to you.
+            </p>
+          </div>
+
+          <!-- Ranked 8-Platform Cost Breakdown -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase" style="color:var(--muted)">
+              <span>All 8 Platforms Ranked</span>
+              <span>Monthly / Annual</span>
+            </div>
+            <div id="wcc-ranking-list" class="divide-y border" style="border-color:var(--border);background:var(--surface-elevated)">
+              {initialCalc.results.map((r, idx) => (
+                <div class="px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-mono text-[10px]" style="color:var(--muted)">{idx + 1}.</span>
+                      <span class="font-medium truncate" style="color:var(--ink)">{r.platform.shortName}</span>
+                      <span class="font-mono text-[9px] px-1 border" style="border-color:var(--border);color:var(--muted)">{r.platform.billingUnit}</span>
+                    </div>
+                    <div class="font-mono text-[10px] truncate" style="color:var(--muted)">{r.tierLabel}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="font-mono font-semibold" style="color:var(--ink)">{formatUsd(r.monthlyUsd)}</div>
+                    <div class="font-mono text-[10px]" style="color:var(--muted)">{formatUsd(r.annualUsd)}/yr</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- BELOW THE FOLD: VERIFIED DEC 2026 8-PLATFORM MATRIX -->
+  <section data-track-sec="platform_matrix" class="py-14 border-b" style="background:var(--surface);border-color:var(--border)">
+    <div class="mx-auto max-w-[1312px] px-4 sm:px-6 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="eyebrow-mono">Canonical Pricing Matrix · Dec 2026</div>
+          <h2 class="text-2xl sm:text-3xl font-medium" style="color:var(--ink)">
+            8 Automation Platforms Compared by Billing Unit &amp; Polling Tax
+          </h2>
+        </div>
+        <div class="font-mono text-xs" style="color:var(--muted)">
+          Pricing Tiers Verified: Dec 2026 · Independent Editorial — Zero Vendor Sponsorship
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border" style="border-color:var(--border);background:var(--surface-elevated)">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b font-mono text-[11px] uppercase" style="border-color:var(--border);background:var(--surface);color:var(--muted)">
+              <th class="px-3.5 py-3">Platform</th>
+              <th class="px-3.5 py-3">Billing Unit</th>
+              <th class="px-3.5 py-3">Empty Poll Charge?</th>
+              <th class="px-3.5 py-3">Free Tier</th>
+              <th class="px-3.5 py-3">Self-Host</th>
+              <th class="px-3.5 py-3">SOC2 Type II</th>
+              <th class="px-3.5 py-3">Best Fit</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {PLATFORMS.map((p) => (
+              <tr class="hover:bg-[var(--surface)] transition-colors">
+                <td class="px-3.5 py-3 font-semibold whitespace-nowrap" style="color:var(--ink)">
+                  <span class="inline-block h-2 w-2 mr-2" style={`background:${p.color}`}></span>
+                  {p.name}
+                </td>
+                <td class="px-3.5 py-3 font-mono text-xs" style="color:var(--ink)">{p.billingUnit}</td>
+                <td class="px-3.5 py-3 font-mono text-xs" style={p.chargesForEmptyPolls ? 'color:var(--accent)' : 'color:var(--success)'}>
+                  {p.chargesForEmptyPolls ? 'Yes (1 op/poll)' : 'No ($0)'}
+                </td>
+                <td class="px-3.5 py-3 text-xs" style="color:var(--muted)">{p.freeTier}</td>
+                <td class="px-3.5 py-3 font-mono text-xs" style="color:var(--ink)">{p.selfHostable ? 'Yes' : 'No'}</td>
+                <td class="px-3.5 py-3 font-mono text-xs" style="color:var(--ink)">{p.soc2Type2 ? 'Yes' : 'No'}</td>
+                <td class="px-3.5 py-3 text-xs max-w-xs" style="color:var(--muted)">{p.bestFor}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEAD-TO-HEAD COMPARISONS (12) & VOLUME BENCHMARKS (10) -->
+  <section data-track-sec="directory_hub" class="py-14 border-b" style="background:var(--bg);border-color:var(--border)">
+    <div class="mx-auto max-w-[1312px] px-4 sm:px-6 space-y-12">
+      <!-- 12 Comparisons -->
+      <div class="space-y-5">
+        <div class="flex items-end justify-between gap-4">
+          <div class="space-y-1">
+            <div class="eyebrow-mono">Head-to-Head Audits (12)</div>
+            <h2 class="text-2xl sm:text-3xl font-medium" style="color:var(--ink)">Platform vs Platform Cost Breakdowns</h2>
+          </div>
+          <a href="/compare/" class="font-mono text-xs underline" style="color:var(--link)">View all 12 →</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {COMPARISON_PAGES.map((c) => (
+            <a
+              href={`/compare/${c.slug}/`}
+              class="db-card p-4 flex flex-col justify-between gap-3 hover:border-[var(--accent)] transition-colors"
+            >
+              <div class="space-y-1.5">
+                <div class="font-mono text-[10px] uppercase" style="color:var(--eyebrow)">Head-to-Head</div>
+                <div class="text-sm font-semibold leading-snug" style="color:var(--ink)">{c.h1.split(':')[0]}</div>
+                <p class="text-xs leading-relaxed line-clamp-2" style="color:var(--muted)">{c.quickVerdict}</p>
+              </div>
+              <span class="font-mono text-[11px]" style="color:var(--link)">Read cost math →</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- 10 Volume Scenarios -->
+      <div class="space-y-5">
+        <div class="flex items-end justify-between gap-4">
+          <div class="space-y-1">
+            <div class="eyebrow-mono">Volume &amp; Architecture Benchmarks (10)</div>
+            <h2 class="text-2xl sm:text-3xl font-medium" style="color:var(--ink)">Real-World Monthly Task &amp; Polling Scenarios</h2>
+          </div>
+          <a href="/volumes/" class="font-mono text-xs underline" style="color:var(--link)">View all 10 →</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {VOLUME_PAGES.map((v) => (
+            <a
+              href={`/volumes/${v.slug}/`}
+              class="db-panel p-4 flex flex-col justify-between gap-3 hover:border-[var(--accent)] transition-colors"
+            >
+              <div class="space-y-1.5">
+                <div class="font-mono text-[10px] uppercase" style="color:var(--muted)">
+                  {v.input.monthlyRuns.toLocaleString()} runs · {v.input.stepsPerRun} steps
+                </div>
+                <div class="text-sm font-semibold leading-snug" style="color:var(--ink)">{v.h1.split(':')[0]}</div>
+              </div>
+              <span class="font-mono text-[11px]" style="color:var(--link)">Inspect scenario →</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- E-E-A-T: WHEN ENTERPRISE iPaaS / CUSTOM CODE BEATS NO-CODE + OFFICIAL SOURCES -->
+  <section data-track-sec="eeat_guidance" class="py-14 border-b" style="background:var(--navy-band);border-color:#1D3741;color:#FFFFFF">
+    <div class="mx-auto max-w-[1312px] px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="font-mono text-[11px] uppercase tracking-wider" style="color:#FF9E94">
+          Engineering Guardrails · When to Walk Away
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-medium text-white">
+          When Enterprise iPaaS or Custom Code Beats No-Code Automation
+        </h2>
+        <p class="text-sm leading-relaxed" style="color:#C4CCD6">
+          No-code workflow builders maximize iteration speed for RevOps and SMB integrations, but they are not the right architecture for every workload. Walk away from Zapier, Make, and even managed n8n Cloud under three hard conditions:
+        </p>
+        <ul class="space-y-2.5 text-sm" style="color:#C4CCD6">
+          <li class="border-l-2 pl-3" style="border-color:#FF3621">
+            <strong class="text-white">Deterministic high-volume ETL (&gt;250k events/mo):</strong> Syncing Stripe invoices or Postgres tables into a warehouse costs $5/mo on a Cloudflare Worker or Airbyte pipeline versus $375–$1,483/mo in task fees.
+          </li>
+          <li class="border-l-2 pl-3" style="border-color:#FF3621">
+            <strong class="text-white">HIPAA BAA &amp; On-Premise ERP (SAP / NetSuite / Workday):</strong> Zapier explicitly refuses HIPAA BAAs. Use enterprise iPaaS (Workato) or self-hosted n8n inside an audited HIPAA VPC.
+          </li>
+          <li class="border-l-2 pl-3" style="border-color:#FF3621">
+            <strong class="text-white">Sub-second customer-facing latency:</strong> Never put a visual webhook orchestrator in the synchronous checkout or login path—use direct application code with transactional queues.
+          </li>
+        </ul>
+      </div>
+
+      <div class="lg:col-span-5 border p-6 space-y-4" style="background:#162A31;border-color:#25414B">
+        <div class="font-mono text-[11px] uppercase tracking-wider" style="color:#9ED6C4">
+          Official Vendor Pricing &amp; Docs
+        </div>
+        <p class="text-xs leading-relaxed" style="color:#C4CCD6">
+          Every tier in our cost engine is audited against primary vendor documentation. Verify live regional taxes and annual billing discounts directly:
+        </p>
+        <ul class="space-y-2 font-mono text-xs">
+          <li>
+            <a href="https://zapier.com/pricing" target="_blank" rel="noopener noreferrer" class="underline hover:text-white" style="color:#8ACAFF">
+              zapier.com/pricing — Official Task Tiers ↗
+            </a>
+          </li>
+          <li>
+            <a href="https://www.make.com/en/pricing" target="_blank" rel="noopener noreferrer" class="underline hover:text-white" style="color:#8ACAFF">
+              make.com/en/pricing — Core, Pro &amp; Teams Ops ↗
+            </a>
+          </li>
+          <li>
+            <a href="https://n8n.io/pricing/" target="_blank" rel="noopener noreferrer" class="underline hover:text-white" style="color:#8ACAFF">
+              n8n.io/pricing — Execution-Based Cloud Tiers ↗
+            </a>
+          </li>
+          <li>
+            <a href="https://docs.n8n.io/hosting/" target="_blank" rel="noopener noreferrer" class="underline hover:text-white" style="color:#8ACAFF">
+              docs.n8n.io/hosting — Docker &amp; Queue Mode Docs ↗
+            </a>
+          </li>
+        </ul>
+        <div class="pt-2 border-t font-mono text-[11px]" style="border-color:#25414B;color:#90A5B1">
+          Pricing Tiers Verified: Dec 2026 · Independent Editorial — Zero Vendor Sponsorship
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ SECTION -->
+  <section data-track-sec="faq" class="py-14" style="background:var(--surface)">
+    <div class="mx-auto max-w-[960px] px-4 sm:px-6 space-y-6">
+      <div class="space-y-1">
+        <div class="eyebrow-mono">Technical FAQ</div>
+        <h2 class="text-2xl font-medium" style="color:var(--ink)">Automation Billing Questions Answered</h2>
+      </div>
+      <div class="divide-y border" style="border-color:var(--border);background:var(--surface-elevated)">
+        {homeFaqs.map((item) => (
+          <details class="group p-4 sm:p-5">
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-4 text-sm sm:text-base font-medium" style="color:var(--ink)">
+              <span>{item.q}</span>
+              <span class="font-mono text-lg leading-none shrink-0 group-open:rotate-45 transition-transform" style="color:var(--accent)">+</span>
+            </summary>
+            <p class="mt-3 text-sm leading-relaxed" style="color:var(--muted)">{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <script type="application/json" id="wcc-platforms-json" set:html={serializedPlatforms} />
+
+  <script>
+    import { safeCopyText } from '@mf/core/client/checkout';
+    import {
+      calculateAllPlatforms,
+      calculatePlatformCost,
+      formatUsd,
+      POLLS_PER_MONTH,
+      type AutomationPlatform,
+      type BillingCycle,
+      type CostInput,
+      type PollingInterval,
+    } from '../data/platforms';
+
+    const platforms: AutomationPlatform[] = JSON.parse(
+      document.getElementById('wcc-platforms-json')?.textContent || '[]'
+    );
+
+    const state: CostInput = {
+      monthlyRuns: 10000,
+      stepsPerRun: 5,
+      polling: 'webhook',
+      activeWorkflows: 12,
+      heavyPayload: false,
+      canSelfHost: false,
+      billingCycle: 'monthly',
+    };
+
+    // Hydrate from URL query params (?runs=&steps=&poll=&wf=&payload=&vps=&billing=)
+    try {
+      const sp = new URLSearchParams(location.search);
+      const r = Number(sp.get('runs'));
+      if (r >= 500 && r <= 250000) state.monthlyRuns = Math.round(r / 500) * 500;
+      const st = Number(sp.get('steps'));
+      if (st >= 2 && st <= 25) state.stepsPerRun = Math.round(st);
+      const pl = sp.get('poll');
+      if (pl === 'webhook' || pl === '15m' || pl === '5m' || pl === '1m') state.polling = pl;
+      const wf = Number(sp.get('wf'));
+      if (wf >= 3 && wf <= 100) state.activeWorkflows = Math.round(wf);
+      if (sp.get('payload') === '1') state.heavyPayload = true;
+      if (sp.get('vps') === '1') state.canSelfHost = true;
+      const bl = sp.get('billing');
+      if (bl === 'annual' || bl === 'monthly') state.billingCycle = bl;
+    } catch {}
+
+    const runsSlider = document.getElementById('wcc-runs') as HTMLInputElement;
+    const runsNum = document.getElementById('wcc-runs-num') as HTMLInputElement;
+    const stepsSlider = document.getElementById('wcc-steps') as HTMLInputElement;
+    const stepsVal = document.getElementById('wcc-steps-val') as HTMLElement;
+    const wfSlider = document.getElementById('wcc-workflows') as HTMLInputElement;
+    const wfVal = document.getElementById('wcc-workflows-val') as HTMLElement;
+    const payloadCb = document.getElementById('wcc-payload') as HTMLInputElement;
+    const pollBadge = document.getElementById('wcc-poll-badge') as HTMLElement;
+    const billingBadge = document.getElementById('wcc-billing-badge') as HTMLElement;
+    const billingBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.wcc-billing-btn'));
+    const pollBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.wcc-poll-btn'));
+    const vpsBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.wcc-vps-btn'));
+
+    const topVerdictEl = document.getElementById('wcc-top-verdict') as HTMLElement;
+    const savingsHeadlineEl = document.getElementById('wcc-savings-headline') as HTMLElement;
+    const pollingAlertEl = document.getElementById('wcc-polling-alert') as HTMLElement;
+    const statTasksEl = document.getElementById('wcc-stat-tasks') as HTMLElement;
+    const statOpsEl = document.getElementById('wcc-stat-ops') as HTMLElement;
+    const statExecsEl = document.getElementById('wcc-stat-execs') as HTMLElement;
+
+    const winnerNameEl = document.getElementById('wcc-winner-name') as HTMLElement;
+    const winnerUnitEl = document.getElementById('wcc-winner-unit') as HTMLElement;
+    const winnerMoEl = document.getElementById('wcc-winner-mo') as HTMLElement;
+    const winnerYrEl = document.getElementById('wcc-winner-yr') as HTMLElement;
+    const winnerTierEl = document.getElementById('wcc-winner-tier') as HTMLElement;
+    const primaryCtaEl = document.getElementById('wcc-primary-cta') as HTMLAnchorElement;
+    const secondaryCtaEl = document.getElementById('wcc-secondary-cta') as HTMLAnchorElement;
+    const rankingListEl = document.getElementById('wcc-ranking-list') as HTMLElement;
+    const actionStatusEl = document.getElementById('wcc-action-status') as HTMLElement;
+
+    let trackedPreview = false;
+    function markLivePreviewOnce() {
+      if (trackedPreview) return;
+      trackedPreview = true;
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'preview', page: '/', meta: `${state.monthlyRuns}x${state.stepsPerRun}` }),
+      }).catch(() => {});
+    }
+
+    function syncControlsFromState() {
+      runsSlider.value = String(state.monthlyRuns);
+      runsNum.value = String(state.monthlyRuns);
+      stepsSlider.value = String(state.stepsPerRun);
+      stepsVal.textContent = `${state.stepsPerRun} steps`;
+      wfSlider.value = String(state.activeWorkflows);
+      wfVal.textContent = String(state.activeWorkflows);
+      payloadCb.checked = state.heavyPayload;
+
+      const idlePolls = state.activeWorkflows * (POLLS_PER_MONTH[state.polling] || 0);
+      pollBadge.textContent = idlePolls > 0 ? `+${idlePolls.toLocaleString()} poll ops` : '0 idle ops';
+      pollBadge.style.color = idlePolls > 0 ? 'var(--accent)' : 'var(--success)';
+
+      pollBtns.forEach((b) => {
+        const active = b.dataset.poll === state.polling;
+        b.style.background = active ? 'var(--ink)' : 'var(--surface-elevated)';
+        b.style.color = active ? 'var(--bg)' : 'var(--ink)';
+        b.style.borderColor = active ? 'var(--ink)' : 'var(--border)';
+      });
+
+      vpsBtns.forEach((b) => {
+        const active = (b.dataset.vps === '1') === state.canSelfHost;
+        b.style.background = active ? 'var(--ink)' : 'var(--surface-elevated)';
+        b.style.color = active ? 'var(--bg)' : 'var(--ink)';
+        b.style.borderColor = active ? 'var(--ink)' : 'var(--border)';
+      });
+
+      const isAnnual = state.billingCycle === 'annual';
+      billingBadge.textContent = isAnnual ? 'Cloud -20% · VPS flat' : 'Standard monthly';
+      billingBadge.style.color = isAnnual ? 'var(--success)' : 'var(--muted)';
+      billingBtns.forEach((b) => {
+        const active = b.dataset.billing === (state.billingCycle || 'monthly');
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        b.style.background = active ? 'var(--ink)' : 'var(--surface-elevated)';
+        b.style.color = active ? 'var(--bg)' : 'var(--ink)';
+        b.style.borderColor = active ? 'var(--ink)' : 'var(--border)';
+      });
+    }
+
+    const CHART_IDS = ['zapier', 'make', 'n8n-cloud', 'n8n-self-hosted', 'activepieces'] as const;
+
+    function renderSvgChart(currentCalc: ReturnType<typeof calculateAllPlatforms>) {
+      const gridG = document.getElementById('wcc-grid-layer');
+      const curvesG = document.getElementById('wcc-curves-layer');
+      const markersG = document.getElementById('wcc-markers-layer');
+      const axesG = document.getElementById('wcc-axes-layer');
+      if (!gridG || !curvesG || !markersG || !axesG) return;
+
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const gridColor = isDark ? '#1D3741' : '#E4E9EC';
+      const axisText = isDark ? '#9FB3BF' : '#5A6F77';
+      const inkColor = isDark ? '#F3F7F8' : '#1B3139';
+      const bgPill = isDark ? '#122830' : '#FFFFFF';
+
+      const padL = 62;
+      const padR = 24;
+      const padT = 22;
+      const padB = 42;
+      const W = 720;
+      const H = 370;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Dynamic X scale centered around user's selected volume
+      const maxRuns = Math.min(250000, Math.max(20000, Math.ceil((state.monthlyRuns * 2.2) / 10000) * 10000));
+      const minRuns = 500;
+      const sampleCount = 36;
+      const xSamples: number[] = [];
+      for (let i = 0; i <= sampleCount; i++) {
+        xSamples.push(Math.round(minRuns + ((maxRuns - minRuns) * i) / sampleCount));
+      }
+      if (!xSamples.includes(state.monthlyRuns)) {
+        xSamples.push(state.monthlyRuns);
+        xSamples.sort((a, b) => a - b);
+      }
+
+      const curvePlatforms = CHART_IDS.map((id) => platforms.find((p) => p.id === id)!).filter(Boolean);
+      const series = curvePlatforms.map((p) => {
+        const pts = xSamples.map((r) => {
+          const res = calculatePlatformCost(p, { ...state, monthlyRuns: r });
+          return { x: r, y: res.monthlyUsd };
+        });
+        return { platform: p, pts };
+      });
+
+      const rawMaxY = Math.max(150, ...series.flatMap((s) => s.pts.map((pt) => pt.y)));
+      const maxY = Math.ceil(rawMaxY / 100) * 100;
+
+      const toX = (r: number) => padL + ((r - minRuns) / (maxRuns - minRuns)) * plotW;
+      const toY = (usd: number) => padT + plotH - (usd / maxY) * plotH;
+
+      // Grid & Axes
+      let gridHtml = '';
+      let axesHtml = '';
+      const yTicks = 5;
+      for (let i = 0; i <= yTicks; i++) {
+        const val = Math.round((maxY * i) / yTicks);
+        const y = toY(val);
+        gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" />`;
+        axesHtml += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="${axisText}" font-family="DM Mono, monospace" font-size="10">$${val >= 1000 ? (val / 1000).toFixed(1) + 'k' : val}</text>`;
+      }
+
+      const xTicks = 5;
+      for (let i = 0; i <= xTicks; i++) {
+        const val = Math.round(minRuns + ((maxRuns - minRuns) * i) / xTicks);
+        const x = toX(val);
+        gridHtml += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="${gridColor}" stroke-width="1" stroke-dasharray="2,3" />`;
+        const lbl = val >= 1000 ? `${Math.round(val / 1000)}k` : String(val);
+        axesHtml += `<text x="${x.toFixed(1)}" y="${H - padB + 16}" text-anchor="middle" fill="${axisText}" font-family="DM Mono, monospace" font-size="10">${lbl}</text>`;
+      }
+      const billingAxisTag = state.billingCycle === 'annual' ? 'ANNUAL (-20%)' : 'MONTHLY';
+      axesHtml += `<text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" fill="${axisText}" font-family="DM Mono, monospace" font-size="10">MONTHLY WORKFLOW RUNS (${state.stepsPerRun} STEPS/RUN · ${state.polling.toUpperCase()} · ${billingAxisTag})</text>`;
+
+      // Step-function polylines
+      let curvesHtml = '';
+      series.forEach((s) => {
+        const stroke = isDark ? s.platform.darkColor : s.platform.color;
+        const isVps = s.platform.id === 'n8n-self-hosted';
+        const dash = isVps && !state.canSelfHost ? 'stroke-dasharray="5,4" opacity="0.45"' : '';
+        const sw = s.platform.id === 'zapier' || s.platform.id === currentCalc.winner.platform.id ? '2.8' : '2';
+        let d = '';
+        s.pts.forEach((pt, idx) => {
+          const px = toX(pt.x).toFixed(1);
+          const py = toY(pt.y).toFixed(1);
+          if (idx === 0) {
+            d += `M ${px} ${py}`;
+          } else {
+            const prevY = toY(s.pts[idx - 1].y).toFixed(1);
+            d += ` L ${px} ${prevY} L ${px} ${py}`;
+          }
+        });
+        curvesHtml += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dash} />`;
+      });
+
+      // Current volume crosshair + dots + breakeven crossover detection (Make vs n8n Cloud)
+      const curX = toX(state.monthlyRuns);
+      let markersHtml = `<line x1="${curX.toFixed(1)}" y1="${padT}" x2="${curX.toFixed(1)}" y2="${H - padB}" stroke="${inkColor}" stroke-width="1.2" stroke-dasharray="4,3" />`;
+
+      // Highlight Zapier & Winner dots at current volume
+      const zapDotY = toY(currentCalc.zapier.monthlyUsd);
+      const winDotY = toY(currentCalc.winner.monthlyUsd);
+      markersHtml += `<circle cx="${curX.toFixed(1)}" cy="${zapDotY.toFixed(1)}" r="5" fill="#FF3621" stroke="${bgPill}" stroke-width="2" />`;
+      markersHtml += `<circle cx="${curX.toFixed(1)}" cy="${winDotY.toFixed(1)}" r="5.5" fill="${isDark ? currentCalc.winner.platform.darkColor : currentCalc.winner.platform.color}" stroke="${bgPill}" stroke-width="2" />`;
+
+      // Savings bracket line between Zapier and Winner
+      if (currentCalc.zapier.monthlyUsd > currentCalc.winner.monthlyUsd + 5) {
+        const midY = (zapDotY + winDotY) / 2;
+        const labelX = curX > W - 210 ? curX - 165 : curX + 12;
+        markersHtml += `<rect x="${labelX.toFixed(1)}" y="${(midY - 13).toFixed(1)}" width="154" height="24" fill="${bgPill}" stroke="${isDark ? '#34D399' : '#00875C'}" stroke-width="1.2" />`;
+        markersHtml += `<text x="${(labelX + 77).toFixed(1)}" y="${(midY + 3).toFixed(1)}" text-anchor="middle" fill="${isDark ? '#34D399' : '#00875C'}" font-family="DM Mono, monospace" font-size="11" font-weight="500">Save ${formatUsd(currentCalc.winner.savingsVsZapierYr)}/yr</text>`;
+      }
+
+      // Find Make vs n8n Cloud crossover dot if it exists within chart range
+      const makeSeries = series.find((s) => s.platform.id === 'make');
+      const n8nSeries = series.find((s) => s.platform.id === 'n8n-cloud');
+      if (makeSeries && n8nSeries) {
+        for (let i = 1; i < xSamples.length; i++) {
+          const prevDiff = makeSeries.pts[i - 1].y - n8nSeries.pts[i - 1].y;
+          const curDiff = makeSeries.pts[i].y - n8nSeries.pts[i].y;
+          if ((prevDiff < 0 && curDiff >= 0) || (prevDiff > 0 && curDiff <= 0)) {
+            const cx = toX(xSamples[i]);
+            const cy = toY(n8nSeries.pts[i].y);
+            markersHtml += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${bgPill}" stroke="#016BC1" stroke-width="2" />`;
+            markersHtml += `<text x="${Math.min(W - 90, cx + 6).toFixed(1)}" y="${Math.max(padT + 14, cy - 8).toFixed(1)}" fill="${axisText}" font-family="DM Mono, monospace" font-size="9">Breakeven ~${Math.round(xSamples[i] / 1000)}k</text>`;
+            break;
+          }
+        }
+      }
+
+      gridG.innerHTML = gridHtml;
+      curvesG.innerHTML = curvesHtml;
+      markersG.innerHTML = markersHtml;
+      axesG.innerHTML = axesHtml;
+    }
+
+    let latestCalc = calculateAllPlatforms(state);
+
+    function renderAll() {
+      latestCalc = calculateAllPlatforms(state);
+      const { results, winner, zapier } = latestCalc;
+
+      const makeRes = results.find((r) => r.platform.id === 'make')!;
+      const n8nRes = results.find((r) => r.platform.id === 'n8n-cloud')!;
+
+      const billingNote = state.billingCycle === 'annual' ? ' (annual -20%)' : '';
+      topVerdictEl.innerHTML = `At ${state.monthlyRuns.toLocaleString()} runs × ${state.stepsPerRun} steps${billingNote}, <strong style="color:var(--success)">${winner.platform.name} (${formatUsd(winner.monthlyUsd)}/mo)</strong> beats Zapier (${formatUsd(zapier.monthlyUsd)}/mo) — Save ${formatUsd(winner.savingsVsZapierYr)}/yr`;
+
+      savingsHeadlineEl.innerHTML = `Switch from Zapier → ${winner.platform.name}${billingNote}: <span style="color:var(--success)">Save ${formatUsd(winner.savingsVsZapierYr)}/yr</span>`;
+
+      if (makeRes.pollingOverheadUnits > 0) {
+        pollingAlertEl.classList.remove('hidden');
+        pollingAlertEl.textContent = `POLLING TAX ALERT: ${state.activeWorkflows} workflows at ${state.polling} polling add +${makeRes.pollingOverheadUnits.toLocaleString()} empty Make ops/mo (Zapier & n8n charge $0 for empty polls).`;
+      } else {
+        pollingAlertEl.classList.add('hidden');
+      }
+
+      statTasksEl.textContent = `${zapier.billableUnits.toLocaleString()}/mo`;
+      statOpsEl.textContent = `${makeRes.billableUnits.toLocaleString()}/mo`;
+      statExecsEl.textContent = `${n8nRes.billableUnits.toLocaleString()}/mo`;
+
+      winnerNameEl.textContent = winner.platform.name;
+      winnerUnitEl.textContent = winner.platform.billingUnit;
+      winnerMoEl.innerHTML = `${formatUsd(winner.monthlyUsd)}<span class="text-xs font-normal">/mo${state.billingCycle === 'annual' ? ' eq.' : ''}</span>`;
+      winnerYrEl.textContent = `${formatUsd(winner.annualUsd)}/yr${state.billingCycle === 'annual' ? ' (billed annually)' : ''}`;
+      winnerTierEl.textContent = `Tier: ${winner.tierLabel} · Saves ${formatUsd(winner.savingsVsZapierYr)}/yr vs Zapier`;
+
+      const ctaSlug = winner.platform.affiliateSlug || 'make';
+      primaryCtaEl.href = `/api/go?p=${ctaSlug}&pos=inspector`;
+      const ctaText = winner.platform.ctaTemplate.replace('{savings}', formatUsd(winner.savingsVsZapierYr));
+      primaryCtaEl.textContent = `${ctaText} →`;
+
+      if (state.canSelfHost && winner.platform.id === 'n8n-self-hosted') {
+        secondaryCtaEl.href = `/api/go?p=hostinger&pos=inspector_alt`;
+        secondaryCtaEl.textContent = `Budget Alt: 1-Click n8n on Hostinger KVM →`;
+      } else {
+        secondaryCtaEl.href = `/api/go?p=cloudways&pos=inspector_vps`;
+        secondaryCtaEl.textContent = `Or Deploy Self-Hosted n8n on Cloudways →`;
+      }
+
+      rankingListEl.innerHTML = results
+        .map((r, idx) => {
+          const isWin = r.platform.id === winner.platform.id;
+          const dim = !r.eligible ? 'opacity:0.55;' : '';
+          return `
+            <div class="px-2.5 py-2 flex items-center justify-between gap-2 text-xs" style="${dim}${isWin ? 'background:var(--success-bg);' : ''}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono text-[10px]" style="color:var(--muted)">${idx + 1}.</span>
+                  <span class="font-medium truncate" style="color:var(--ink)">${r.platform.shortName}</span>
+                  <span class="font-mono text-[9px] px-1 border" style="border-color:var(--border);color:var(--muted)">${r.platform.billingUnit}</span>
+                </div>
+                <div class="font-mono text-[10px] truncate" style="color:var(--muted)">${r.tierLabel}${!r.eligible ? ' (VPS off)' : ''}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-mono font-semibold" style="color:${isWin ? 'var(--success)' : 'var(--ink)'}">${formatUsd(r.monthlyUsd)}</div>
+                <div class="font-mono text-[10px]" style="color:var(--muted)">${formatUsd(r.annualUsd)}/yr</div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      renderSvgChart(latestCalc);
+    }
+
+    // Event bindings
+    runsSlider.addEventListener('input', () => {
+      state.monthlyRuns = Number(runsSlider.value);
+      runsNum.value = String(state.monthlyRuns);
+      markLivePreviewOnce();
+      renderAll();
+    });
+    runsNum.addEventListener('change', () => {
+      const v = Math.min(250000, Math.max(500, Number(runsNum.value) || 10000));
+      state.monthlyRuns = v;
+      runsSlider.value = String(v);
+      runsNum.value = String(v);
+      markLivePreviewOnce();
+      renderAll();
+    });
+    stepsSlider.addEventListener('input', () => {
+      state.stepsPerRun = Number(stepsSlider.value);
+      stepsVal.textContent = `${state.stepsPerRun} steps`;
+      markLivePreviewOnce();
+      renderAll();
+    });
+    wfSlider.addEventListener('input', () => {
+      state.activeWorkflows = Number(wfSlider.value);
+      wfVal.textContent = String(state.activeWorkflows);
+      syncControlsFromState();
+      markLivePreviewOnce();
+      renderAll();
+    });
+    payloadCb.addEventListener('change', () => {
+      state.heavyPayload = payloadCb.checked;
+      markLivePreviewOnce();
+      renderAll();
+    });
+    pollBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        state.polling = (b.dataset.poll || 'webhook') as PollingInterval;
+        syncControlsFromState();
+        markLivePreviewOnce();
+        renderAll();
+      });
+    });
+    vpsBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        state.canSelfHost = b.dataset.vps === '1';
+        syncControlsFromState();
+        markLivePreviewOnce();
+        renderAll();
+      });
+    });
+
+    billingBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        state.billingCycle = (b.dataset.billing === 'annual' ? 'annual' : 'monthly') as BillingCycle;
+        syncControlsFromState();
+        markLivePreviewOnce();
+        renderAll();
+      });
+    });
+
+    document.getElementById('wcc-reset-btn')?.addEventListener('click', () => {
+      state.monthlyRuns = 10000;
+      state.stepsPerRun = 5;
+      state.polling = 'webhook';
+      state.activeWorkflows = 12;
+      state.heavyPayload = false;
+      state.canSelfHost = false;
+      state.billingCycle = 'monthly';
+      syncControlsFromState();
+      renderAll();
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>('.wcc-preset-chip').forEach((chip) => {
+      chip.addEventListener('click', (e) => {
+        e.preventDefault();
+        const parts = (chip.dataset.preset || '').split(',');
+        if (parts.length === 6) {
+          state.monthlyRuns = Number(parts[0]);
+          state.stepsPerRun = Number(parts[1]);
+          state.polling = parts[2] as PollingInterval;
+          state.activeWorkflows = Number(parts[3]);
+          state.heavyPayload = parts[4] === '1';
+          state.canSelfHost = parts[5] === '1';
+          syncControlsFromState();
+          renderAll();
+          history.replaceState(null, '', chip.getAttribute('href') || '/');
+        }
+      });
+    });
+
+    window.addEventListener('wcc-theme-change', () => renderSvgChart(latestCalc));
+
+    function setStatus(msg: string) {
+      actionStatusEl.textContent = msg;
+      setTimeout(() => {
+        if (actionStatusEl.textContent === msg) actionStatusEl.textContent = '';
+      }, 3200);
+    }
+
+    function currentShareUrl() {
+      const u = new URL(location.origin + '/');
+      u.searchParams.set('runs', String(state.monthlyRuns));
+      u.searchParams.set('steps', String(state.stepsPerRun));
+      if (state.polling !== 'webhook') u.searchParams.set('poll', state.polling);
+      if (state.activeWorkflows !== 12) u.searchParams.set('wf', String(state.activeWorkflows));
+      if (state.heavyPayload) u.searchParams.set('payload', '1');
+      if (state.canSelfHost) u.searchParams.set('vps', '1');
+      if (state.billingCycle === 'annual') u.searchParams.set('billing', 'annual');
+      return u.toString();
+    }
+
+    // 1. Copy CFO Cost Memo (via @mf/core safeCopyText)
+    document.getElementById('wcc-copy-memo')?.addEventListener('click', async () => {
+      const { winner, zapier, results } = latestCalc;
+      const billingLabel = state.billingCycle === 'annual' ? 'Annual (-20% Cloud, VPS Flat)' : 'Monthly';
+      const lines = [
+        `WORKFLOW AUTOMATION TCO MEMO (Verified Dec 2026 Pricing · ${billingLabel})`,
+        `Workload: ${state.monthlyRuns.toLocaleString()} runs/mo × ${state.stepsPerRun} steps · Polling: ${state.polling} · ${state.activeWorkflows} workflows`,
+        `Recommended: ${winner.platform.name} (${winner.tierLabel}) — ${formatUsd(winner.monthlyUsd)}/mo (${formatUsd(winner.annualUsd)}/yr)`,
+        `Baseline Zapier Cost: ${formatUsd(zapier.monthlyUsd)}/mo (${formatUsd(zapier.annualUsd)}/yr)`,
+        `Projected Annual Savings: ${formatUsd(winner.savingsVsZapierYr)}/yr`,
+        ``,
+        `Top 5 Breakdown:`,
+        ...results.slice(0, 5).map((r) => `- ${r.platform.name}: ${formatUsd(r.monthlyUsd)}/mo (${r.tierLabel})`),
+        ``,
+        `Live Interactive Audit: ${currentShareUrl()}`,
+      ].join('\n');
+      const ok = await safeCopyText(lines);
+      setStatus(ok ? 'CFO Cost Memo copied!' : 'Copy blocked — select text manually');
+    });
+
+    // 2. Embed (?embed=1)
+    document.getElementById('wcc-embed-btn')?.addEventListener('click', async () => {
+      const embedUrl = `${currentShareUrl()}${currentShareUrl().includes('?') ? '&' : '?'}embed=1`;
+      const snippet = `<iframe src="${embedUrl}" width="100%" height="720" style="border:1px solid #DCE0E2;" loading="lazy" title="WorkflowCostCalc Automation Cost Calculator"></iframe>`;
+      const ok = await safeCopyText(snippet);
+      setStatus(ok ? 'Embed <iframe> copied!' : 'Unable to copy embed code');
+    });
+
+    // 3. Native Web Share API
+    document.getElementById('wcc-share-btn')?.addEventListener('click', async () => {
+      const url = currentShareUrl();
+      const text = `At ${state.monthlyRuns.toLocaleString()} runs × ${state.stepsPerRun} steps, ${latestCalc.winner.platform.name} (${formatUsd(latestCalc.winner.monthlyUsd)}/mo) saves ${formatUsd(latestCalc.winner.savingsVsZapierYr)}/yr vs Zapier.`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'WorkflowCostCalc TCO Audit', text, url });
+          setStatus('Shared!');
+          return;
+        } catch {}
+      }
+      const ok = await safeCopyText(`${text} ${url}`);
+      setStatus(ok ? 'Scenario link copied!' : 'Share unavailable');
+    });
+
+    // 4. 1-Click 1200x630 PNG Card Download
+    document.getElementById('wcc-download-png')?.addEventListener('click', () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const { winner, zapier, results } = latestCalc;
+      ctx.fillStyle = '#0B2026';
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Top lava-red bar
+      ctx.fillStyle = '#FF3621';
+      ctx.fillRect(0, 0, 1200, 8);
+
+      ctx.fillStyle = '#FF9E94';
+      ctx.font = '500 18px monospace';
+      ctx.fillText('WORKFLOWCOSTCALC.COM  ·  VERIFIED DEC 2026 PRICING', 56, 68);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '600 44px sans-serif';
+      ctx.fillText(`Switch Zapier → ${winner.platform.name}`, 56, 134);
+
+      ctx.fillStyle = '#34D399';
+      ctx.font = '600 62px monospace';
+      ctx.fillText(`Save ${formatUsd(winner.savingsVsZapierYr)}/yr`, 56, 214);
+
+      ctx.fillStyle = '#A4B8C2';
+      ctx.font = '400 22px monospace';
+      ctx.fillText(
+        `Workload: ${state.monthlyRuns.toLocaleString()} runs/mo × ${state.stepsPerRun} steps · Polling: ${state.polling} · ${state.activeWorkflows} workflows`,
+        56,
+        266
+      );
+
+      // 4 comparison cards
+      const top4 = [zapier, ...results.filter((r) => r.platform.id !== 'zapier').slice(0, 3)];
+      top4.forEach((item, i) => {
+        const x = 56 + i * 276;
+        const y = 316;
+        ctx.fillStyle = item.platform.id === winner.platform.id ? '#143D4A' : '#162A31';
+        ctx.fillRect(x, y, 256, 214);
+        ctx.strokeStyle = item.platform.id === winner.platform.id ? '#34D399' : '#25414B';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, 256, 214);
+
+        ctx.fillStyle = item.platform.id === 'zapier' ? '#FF5F46' : '#FFFFFF';
+        ctx.font = '600 22px sans-serif';
+        ctx.fillText(item.platform.shortName, x + 20, y + 44);
+
+        ctx.fillStyle = '#90A5B1';
+        ctx.font = '400 15px monospace';
+        ctx.fillText(item.platform.billingUnit, x + 20, y + 72);
+
+        ctx.fillStyle = item.platform.id === winner.platform.id ? '#34D399' : '#FFFFFF';
+        ctx.font = '600 36px monospace';
+        ctx.fillText(`${formatUsd(item.monthlyUsd)}/mo`, x + 20, y + 132);
+
+        ctx.fillStyle = '#A4B8C2';
+        ctx.font = '400 16px monospace';
+        ctx.fillText(`${formatUsd(item.annualUsd)}/yr`, x + 20, y + 168);
+        ctx.fillText(item.tierLabel.slice(0, 22), x + 20, y + 194);
+      });
+
+      ctx.fillStyle = '#7E96A3';
+      ctx.font = '400 16px monospace';
+      ctx.fillText('Run your own scenario: https://workflowcostcalc.com', 56, 588);
+
+      const a = document.createElement('a');
+      a.download = `workflowcostcalc-${state.monthlyRuns}runs-${state.stepsPerRun}steps.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      setStatus('Downloaded 1200×630 PNG!');
+    });
+
+    syncControlsFromState();
+    renderAll();
+  </script>
+</BaseLayout>

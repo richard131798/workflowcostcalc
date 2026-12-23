@@ -1,0 +1,138 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { COMPARISON_PAGES, VOLUME_PAGES } from '../../data/pages';
+import { PLATFORMS, PRICING_VERIFIED_STAMP } from '../../data/platforms';
+
+const blogBasePath = `${(SITE.blogBasePath || '/specs').replace(/\/+$/, '')}/`;
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Workbench', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Specs', item: `${SITE.url}${blogBasePath}` },
+  ],
+};
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: 'Workflow Automation Billing & VPS Sizing Specs (2026)',
+  description: 'Engineering specifications for Zapier Tasks, Make Operations, polling overhead math, and self-hosted n8n VPS RAM sizing.',
+  url: `${SITE.url}${blogBasePath}`,
+  dateModified: '2026-12-23',
+  author: { '@type': 'Organization', name: SITE.name },
+};
+
+const specFaqs = [
+  {
+    q: 'How is monthly polling overhead calculated for Make scenarios?',
+    a: 'Multiply active polling workflows by (43,200 / polling_minutes). At 1-minute intervals, each workflow fires 43,200 empty checks per month; at 5-minute intervals, 8,640 checks; at 15-minute intervals, 2,880 checks.',
+  },
+  {
+    q: 'What PostgreSQL and RAM configuration does self-hosted n8n require at 50k runs/mo?',
+    a: 'Provision a 4GB RAM / 2 vCPU NVMe VPS ($24–$28/mo) with PostgreSQL 16 and EXECUTIONS_DATA_PRUNE=true set to 336 hours (14 days). Avoid SQLite above 10,000 monthly runs.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: specFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="Automation TCO Specs & Formulas | WorkflowCostCalc"
+  description="Engineering specifications, polling math formulas, and VPS sizing checklists for Zapier, Make, n8n Cloud, and self-hosted stacks."
+  canonical={`${SITE.url}${blogBasePath}`}
+  jsonLd={[breadcrumbLd, articleLd, faqLd]}
+>
+  <section class="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 space-y-10">
+    <div class="space-y-3">
+      <div class="eyebrow-mono">Engineering Specifications · {PRICING_VERIFIED_STAMP}</div>
+      <h1 class="text-3xl sm:text-4xl font-medium" style="color:var(--ink)">Workflow Automation Billing &amp; VPS Sizing Specs</h1>
+      <p class="text-sm sm:text-base max-w-3xl leading-relaxed" style="color:var(--muted)">
+        Standardized unit-accounting formulas used across all {COMPARISON_PAGES.length} platform matchups and {VOLUME_PAGES.length} volume benchmarks. Every formula below is deterministic, browser-verifiable, and audited against official Dec 2026 vendor documentation.
+      </p>
+      <div class="flex flex-wrap gap-3 pt-1">
+        <a href="/" class="ui-btn-primary px-4 py-2 text-xs sm:text-sm">Open Interactive Workbench →</a>
+        <a href="/compare/" class="ui-btn-outline px-4 py-2 text-xs sm:text-sm font-mono">12 Platform Comparisons →</a>
+        <a href="/volumes/" class="ui-btn-outline px-4 py-2 text-xs sm:text-sm font-mono">10 Volume Benchmarks →</a>
+      </div>
+    </div>
+
+    <!-- Billing Unit & Polling Reference Table -->
+    <div class="space-y-3">
+      <h2 class="text-xl font-medium" style="color:var(--ink)">1. Canonical Unit-Accounting Reference Table</h2>
+      <div class="overflow-x-auto border" style="border-color:var(--border);background:var(--surface-elevated)">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b font-mono text-[11px] uppercase" style="border-color:var(--border);background:var(--surface);color:var(--muted)">
+              <th class="px-3.5 py-2.5">Platform</th>
+              <th class="px-3.5 py-2.5">Billing Unit</th>
+              <th class="px-3.5 py-2.5">Step Multiplier</th>
+              <th class="px-3.5 py-2.5">Empty Poll Cost</th>
+              <th class="px-3.5 py-2.5">Min Polling</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y font-mono text-xs" style="border-color:var(--border)">
+            {PLATFORMS.map((p) => (
+              <tr>
+                <td class="px-3.5 py-2.5 font-sans font-semibold" style="color:var(--ink)">{p.name}</td>
+                <td class="px-3.5 py-2.5" style="color:var(--ink)">{p.billingUnit}</td>
+                <td class="px-3.5 py-2.5" style="color:var(--muted)">{p.chargesPerStep ? 'Yes (per step)' : 'No (flat per run)'}</td>
+                <td class="px-3.5 py-2.5" style={p.chargesForEmptyPolls ? 'color:var(--accent)' : 'color:var(--success)'}>
+                  {p.chargesForEmptyPolls ? '1 op / poll' : '$0'}
+                </td>
+                <td class="px-3.5 py-2.5" style="color:var(--muted)">{p.minPolling}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Formula & Docker Sizing Block -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="db-card p-5 space-y-3">
+        <div class="eyebrow-mono">2. Polling Overhead &amp; Unit Formulas</div>
+        <h2 class="text-lg font-medium" style="color:var(--ink)">Exact Monthly Consumption Math</h2>
+        <pre class="overflow-x-auto border p-3.5 font-mono text-xs leading-relaxed" style="border-color:var(--border);background:var(--surface);color:var(--ink)"><code>Zapier Tasks     = Runs × (Steps - 1)
+Make Operations  = (Runs × Steps) + (Workflows × PollsPerMo)
+n8n Executions   = Runs  (step count = 1x flat)
+1-Min Polls/Mo   = 60 × 24 × 30 = 43,200 ops/workflow
+5-Min Polls/Mo   = 12 × 24 × 30 =  8,640 ops/workflow
+15-Min Polls/Mo  =  4 × 24 × 30 =  2,880 ops/workflow</code></pre>
+      </div>
+
+      <div class="db-card p-5 space-y-3">
+        <div class="eyebrow-mono">3. Self-Hosted n8n Production Checklist</div>
+        <h2 class="text-lg font-medium" style="color:var(--ink)">VPS Hardware &amp; Pruning Rules</h2>
+        <ul class="space-y-2 text-xs sm:text-sm list-disc list-inside leading-relaxed" style="color:var(--muted)">
+          <li><strong style="color:var(--ink)">≤25,000 runs/mo:</strong> 2GB RAM / 1 vCPU VPS ($14/mo) with PostgreSQL 16.</li>
+          <li><strong style="color:var(--ink)">25,000–100,000 runs/mo:</strong> 4GB RAM / 2 vCPU VPS ($28/mo) + 14-day execution pruning.</li>
+          <li><strong style="color:var(--ink)">100,000–300,000 runs/mo:</strong> 8GB RAM VPS ($56/mo) with Redis Queue Mode + 2 worker containers.</li>
+          <li><strong style="color:var(--ink)">Heavy JSON / PDF payloads (&gt;2MB):</strong> Step up 1 RAM tier to avoid Node.js heap OOM kills during bursts.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Spec FAQs -->
+    <div class="space-y-3">
+      <h2 class="text-xl font-medium" style="color:var(--ink)">Specification FAQ</h2>
+      <div class="divide-y border" style="border-color:var(--border);background:var(--surface-elevated)">
+        {specFaqs.map((f) => (
+          <details class="p-4">
+            <summary class="cursor-pointer font-medium text-sm" style="color:var(--ink)">{f.q}</summary>
+            <p class="mt-2 text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
